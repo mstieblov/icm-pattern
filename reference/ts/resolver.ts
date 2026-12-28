@@ -1,6 +1,6 @@
 /**
- * ADR-0001 & ADR-0004 Hardened Reference Implementation:
- * Power-of-Two N-Dimensional Trait Specificity Resolver + Orthogonal Interceptors + Sync Barriers
+ * ADR-0001..0007 Hardened Reference Resolver:
+ * Power-of-Two Specificity + Mid-Flow Named Checkpoints + Scoped Failure Attribution
  */
 
 import type {
@@ -14,10 +14,7 @@ import type {
   TransportKind,
 } from './contracts.ts';
 
-/**
- * Strictly super-increasing binary weights (2^k) guaranteeing zero scalar tie collisions.
- */
-const AXIS_WEIGHTS = {
+export const AXIS_WEIGHTS = {
   flag: 32,
   brand: 16,
   platform: 8,
@@ -38,6 +35,32 @@ const TARGET_TRANSPORT_PRIORITY: Record<TransportKind, number> = {
   seed: 1,
 };
 
+export class IcmAttributionError extends Error {
+  readonly source: 'binding' | 'interceptor';
+  readonly componentId: string;
+  readonly phase: string;
+  readonly matchedTraits: TraitPredicate;
+
+  constructor(params: {
+    source: 'binding' | 'interceptor';
+    componentId: string;
+    phase: string;
+    matchedTraits: TraitPredicate;
+    cause: unknown;
+  }) {
+    const msg = params.cause instanceof Error ? params.cause.message : String(params.cause);
+    super(
+      `[ICM ${params.source.toUpperCase()} FAULT] ${params.componentId} during "${params.phase}" (traits=${JSON.stringify(params.matchedTraits)}): ${msg}`,
+      { cause: params.cause },
+    );
+    this.name = 'IcmAttributionError';
+    this.source = params.source;
+    this.componentId = params.componentId;
+    this.phase = params.phase;
+    this.matchedTraits = params.matchedTraits;
+  }
+}
+
 export interface ScoredMatch<T> {
   readonly item: T;
   readonly matchedKeys: number;
@@ -45,7 +68,7 @@ export interface ScoredMatch<T> {
   readonly transportPriority: number;
 }
 
-function matchesPredicate(predicate: TraitPredicate, active: RuntimeTraits): {
+export function matchesPredicate(predicate: TraitPredicate, active: RuntimeTraits): {
   compatible: boolean;
   matchedKeys: number;
   axisWeight: number;
@@ -103,6 +126,10 @@ export class IcmRegistry<TDriver = unknown> {
   private readonly bindings: Array<IntentBinding<any, any, TDriver>> = [];
   private readonly interceptors: Array<IntentInterceptor<any, any, TDriver>> = [];
 
+  getRegisteredBindings(): ReadonlyArray<IntentBinding<any, any, TDriver>> {
+    return this.bindings;
+  }
+
   register<TInput, TOutput>(binding: IntentBinding<TInput, TOutput, TDriver>): this {
     const duplicate = this.bindings.find(
       (b) =>
@@ -156,29 +183,94 @@ export class IcmRegistry<TDriver = unknown> {
     return candidates[0].item;
   }
 
-  /**
-   * Executes winning binding composed with matching ADR-0004 Trait Interceptors
-   * and enforces the Client Synchronization Barrier (`syncBarrier`) on non-UI SETUP steps.
-   */
   async execute<TInput, TOutput>(
     intent: IntentContract<TInput, TOutput>,
-    ctx: BindingExecutionContext<TDriver>,
+    baseCtx: Omit<BindingExecutionContext<TDriver>, 'checkpoint' | 'shardNamespace'> & {
+      readonly shardNamespace?: string;
+    },
     input: TInput,
     lockedTransport?: TransportKind,
-  ): Promise<{ output: TOutput; transportUsed: TransportKind }> {
-    const primary = this.resolve(intent, ctx.traits, ctx.posture, lockedTransport);
-    const matchingInterceptors = this.resolveInterceptors(intent, ctx.traits, primary.transport);
+  ): Promise<{
+    output: TOutput;
+    transportUsed: TransportKind;
+    winningBinding: IntentBinding<TInput, TOutput, TDriver>;
+    checkpointsVisited: ReadonlyArray<string>;
+    boundContext: BindingExecutionContext<TDriver>;
+  }> {
+    const primary = this.resolve(intent, baseCtx.traits, baseCtx.posture, lockedTransport);
+    const matchingInterceptors = this.resolveInterceptors(intent, baseCtx.traits, primary.transport);
+    const checkpointsVisited: string[] = [];
+
+    const ctx: BindingExecutionContext<TDriver> = {
+      traits: baseCtx.traits,
+      posture: baseCtx.posture,
+      shardNamespace: baseCtx.shardNamespace ?? 'worker-0',
+      driver: baseCtx.driver,
+      checkpoint: async (checkpointName: string) => {
+        checkpointsVisited.push(checkpointName);
+        for (const ic of matchingInterceptors) {
+          const hook = ic.checkpoints?.[checkpointName];
+          if (hook) {
+            try {
+              await hook(ctx, input);
+            } catch (cause) {
+              throw new IcmAttributionError({
+                source: 'interceptor',
+                componentId: ic.id,
+                phase: `checkpoint:${checkpointName}`,
+                matchedTraits: ic.traits,
+                cause,
+              });
+            }
+          }
+        }
+      },
+    };
 
     for (const ic of matchingInterceptors) {
-      if (ic.before) await ic.before(ctx, input);
+      if (ic.before) {
+        try {
+          await ic.before(ctx, input);
+        } catch (cause) {
+          throw new IcmAttributionError({
+            source: 'interceptor',
+            componentId: ic.id,
+            phase: 'before',
+            matchedTraits: ic.traits,
+            cause,
+          });
+        }
+      }
     }
 
-    let output = await primary.execute(ctx, input);
+    let output: TOutput;
+    try {
+      output = await primary.execute(ctx, input);
+    } catch (cause) {
+      if (cause instanceof IcmAttributionError) throw cause;
+      throw new IcmAttributionError({
+        source: 'binding',
+        componentId: primary.id ?? `${intent.name}[${primary.transport}]`,
+        phase: 'execute',
+        matchedTraits: primary.traits,
+        cause,
+      });
+    }
 
     for (const ic of matchingInterceptors) {
       if (ic.after) {
-        const modified = await ic.after(ctx, input, output);
-        if (modified !== undefined) output = modified;
+        try {
+          const modified = await ic.after(ctx, input, output);
+          if (modified !== undefined) output = modified;
+        } catch (cause) {
+          throw new IcmAttributionError({
+            source: 'interceptor',
+            componentId: ic.id,
+            phase: 'after',
+            matchedTraits: ic.traits,
+            cause,
+          });
+        }
       }
     }
 
@@ -186,7 +278,13 @@ export class IcmRegistry<TDriver = unknown> {
       await primary.syncBarrier(ctx, output);
     }
 
-    return { output, transportUsed: primary.transport };
+    return {
+      output,
+      transportUsed: primary.transport,
+      winningBinding: primary,
+      checkpointsVisited,
+      boundContext: ctx,
+    };
   }
 
   private resolveInterceptors<TInput, TOutput>(
@@ -202,7 +300,6 @@ export class IcmRegistry<TDriver = unknown> {
       if (!m.compatible) continue;
       scored.push({ ic, weight: m.axisWeight });
     }
-    // Least-specific outer -> most-specific inner
     scored.sort((a, b) => a.weight - b.weight);
     return scored.map((s) => s.ic);
   }
