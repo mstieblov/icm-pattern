@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from icm_core import IcmRegistry, IntentContract
+from core import IcmRegistry, IntentContract
 from domains.auth.register import Authenticate, register_auth_domain
 from domains.catalog.register import AddToCart, register_catalog_domain
 from domains.checkout.register import (

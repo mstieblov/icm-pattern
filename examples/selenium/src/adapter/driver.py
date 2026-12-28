@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
-from icm_core import CausalProtocolRecord, SemanticSlotContract, classify_protocol_exchange
+from core import CausalProtocolRecord, SemanticSlotContract, classify_protocol_exchange
 
 
 class WebElementLike(Protocol):

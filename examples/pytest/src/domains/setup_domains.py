@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Protocol
 
-from icm_core import (
+from core import (
     BindingContext,
     IcmRegistry,
     IntentBinding,

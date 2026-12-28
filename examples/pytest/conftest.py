@@ -16,7 +16,7 @@ from typing import Any
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "src"))
 
-from icm_core import IcmSession, RuntimeTraits, diagnose_matrix
+from core import IcmSession, RuntimeTraits, diagnose_matrix
 from contracts import SubmitOrder
 from registry import create_registry
 

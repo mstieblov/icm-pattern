@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from icm_core import (
+from core import (
     DomainOutcome,
     IntentContract,
     SemanticSlotContract,

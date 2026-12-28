@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from icm_core import IcmRegistry, IntentBinding, IntentContract, TraitPredicate
+from core import IcmRegistry, IntentBinding, IntentContract, TraitPredicate
 
 
 @dataclass(frozen=True)

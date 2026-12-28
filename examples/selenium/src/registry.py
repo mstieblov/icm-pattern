@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Callable
 
-from icm_core import IcmRegistry
+from core import IcmRegistry
 from adapter.driver import SeleniumDriverLike
 from domains.auth.register import register_auth_domain
 from domains.catalog.register import register_catalog_domain

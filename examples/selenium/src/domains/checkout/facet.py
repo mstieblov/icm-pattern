@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from icm_core import DomainOutcome, SemanticSlotContract, IntentContract
+from core import DomainOutcome, SemanticSlotContract, IntentContract
 from adapter.driver import SeleniumDriverLike, SeleniumSlot
 
 

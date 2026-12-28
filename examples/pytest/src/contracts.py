@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from icm_core import IntentContract, DomainOutcome
+from core import IntentContract, DomainOutcome
 
 
 @dataclass(frozen=True)

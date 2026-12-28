@@ -7,7 +7,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from icm_core import IcmSession, RuntimeTraits
+from core import IcmSession, RuntimeTraits
 from adapter.driver import BiDiCausalEnvelope
 from domains.auth.register import Authenticate, AuthenticateIn
 from domains.catalog.register import AddToCart, AddToCartIn

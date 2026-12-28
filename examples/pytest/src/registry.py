@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from icm_core import IcmRegistry
+from core import IcmRegistry
 from domains.checkout_domain import register_checkout_and_backoffice_domains
 from domains.setup_domains import AppDriverLike, register_auth_and_cart_domains
 

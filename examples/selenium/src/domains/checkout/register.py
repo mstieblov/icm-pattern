@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from icm_core import (
+from core import (
     DomainOutcome,
     IcmRegistry,
     IntentBinding,
