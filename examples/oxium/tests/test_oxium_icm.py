@@ -9,15 +9,13 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT.parents[1] / "reference" / "python"))
 
-from icm_core import IcmRegistry, IcmSession, RuntimeTraits
-from oxium_icm import (
-    Authenticate,
-    OxiumDriverHandle,
-    PopulateCart,
-    SubmitOrder,
-    collect_netmock_causal_records,
-    make_oxium_bindings,
-)
+from icm_core import IcmSession, RuntimeTraits
+from domains.auth.register import Authenticate, AuthenticateIn
+from domains.catalog.register import AddToCart, AddToCartIn
+from domains.checkout.facet import SubmitOrder, SubmitOrderIn
+from domains.checkout.register import order_confirmed_oracle
+from adapter.driver import OxiumDriverHandle, collect_netmock_causal_records
+from registry import create_registry
 
 
 class FakeOxiumLocator:
@@ -66,42 +64,33 @@ class FakeOxiumNetMock:
         return out
 
 
-class TestOxiumIcmAdapter(unittest.TestCase):
-    def test_oxium_netmock_seed_scroll_policy_and_3plane_causal_oracle(self) -> None:
+class TestOxiumIcmDomains(unittest.TestCase):
+    def test_domain_sliced_oxium_checkout_with_netmock_and_lifo_teardown(self) -> None:
         app = FakeOxiumApp()
         net = FakeOxiumNetMock()
-        registry = IcmRegistry[OxiumDriverHandle]()
-        for b in make_oxium_bindings():
-            registry.register(b)
-
         session = IcmSession(
-            registry,
+            create_registry(),
             RuntimeTraits(platform="android", viewport="mobile"),
             OxiumDriverHandle(app=app, net=net),
             shard_namespace="dev-0",
         )
 
-        # SETUP uses seed transport via embedded NetMock + deep_link syncBarrier
-        session.setup(Authenticate, {"email": "qa@oxium.dev"})
-        cart_id = session.setup(PopulateCart, {"sku": "SHOE-42"})
+        session.setup(Authenticate, AuthenticateIn(email="qa@oxium.dev"))
+        cart = session.setup(AddToCart, AddToCartIn(sku="SHOE-42", qty=1))
 
         net.record("POST", "https://api.myapp.dev/v2/orders", 201, {"orderId": "OX-ORDER-42"})
         ev = session.target(
             SubmitOrder,
-            {"cart_id": cart_id},
+            SubmitOrderIn(cart_id=cart.cart_id),
             captured_traffic=collect_netmock_causal_records(net),
         )
-
-        def oracle(evidence: Any) -> None:
-            self.assertEqual(evidence.output.status, "ok")
-            self.assertEqual(evidence.output.value, "OX-ORDER-42")
-            self.assertTrue(evidence.causal_requests[0].semantic_ok)
-
-        session.verify(oracle, ev)
+        session.verify(order_confirmed_oracle, ev)
 
         self.assertIn("deep_link:myapp://checkout?cart=ox-dev-0-SHOE-42", app.events)
         self.assertIn("scroll:checkout_pay_btn:max=4", app.events)
         self.assertIn("tap:checkout_pay_btn", app.events)
+        self.assertEqual(session.teardown(), [])
+        self.assertIn("deep_link:myapp://logout", app.events)
 
 
 if __name__ == "__main__":
