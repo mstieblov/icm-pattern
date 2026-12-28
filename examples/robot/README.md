@@ -1,22 +1,18 @@
-# Robot Framework + `ICM` Example
+# Robot Framework + `ICM` Example (Domain-Sliced)
 
-Shows how `ICM` plugs into Robot Framework through a single Python library (`IcmRobotLibrary`), keeping `.robot` files readable while avoiding fragile `.resource` file chains across platforms, locales, or flags.
+`IcmRobotLibrary.py` is a thin ~45-line keyword bridge only—zero business logic, selectors, or domain definitions live inside the library file. All intents, bindings, and oracles live under `src/domains/` matching [`examples/playwright/`](../playwright/README.md).
 
 ```text
 examples/robot/
 ├── libraries/
-│   └── IcmRobotLibrary.py        # Dynamic keyword bridge over the Python ICM kernel
+│   └── IcmRobotLibrary.py           # Thin Robot keyword bridge only
+├── src/
+│   ├── domains/
+│   │   ├── auth/register.py         # Authenticate Intent + setup + logout undo
+│   │   ├── catalog/register.py      # AddToCart Intent + setup + syncBarrier
+│   │   └── checkout/register.py     # SubmitOrder Intent + UI binding + Oracles
+│   └── registry.py                  # Composition root + oracle resolver
 └── tests/
-    ├── checkout.robot            # Clean Robot spec (Setup Intent / Target Intent / Verify Oracle)
-    └── test_robot_library.py     # Runnable zero-dependency check of the keyword bridge
-```
-
-## Run
-
-```sh
-# Zero-dependency check of the Python library behind the .robot keywords
-python3 -m unittest discover -s examples/robot/tests -v
-
-# With Robot Framework installed
-robot --variable PLATFORM:web --variable VIEWPORT:desktop examples/robot/tests/checkout.robot
+    ├── checkout.robot               # Clean Robot spec
+    └── test_robot_library.py        # Runnable zero-dependency suite
 ```
