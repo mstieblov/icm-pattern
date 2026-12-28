@@ -273,6 +273,32 @@ export class IcmSession<TDriver = unknown> {
   }
 
   /**
+   * Attaches out-of-band causal envelope signals (e.g., Playwright network/console listeners)
+   * without cloning the evidence object reference used by Heal-Verify-Lock patch staging.
+   */
+  attachEvidenceSignals<TOutput>(
+    evidence: TransitionEvidence<TOutput>,
+    causalRequests: ReadonlyArray<CausalProtocolRecord>,
+    consoleFaults: ReadonlyArray<string>,
+  ): TransitionEvidence<TOutput> {
+    const target = evidence as {
+      causalRequests: ReadonlyArray<CausalProtocolRecord>;
+      consoleFaults: ReadonlyArray<string>;
+    };
+    target.causalRequests = causalRequests;
+    target.consoleFaults = consoleFaults;
+
+    const entry = this.flightLog.at(-1);
+    if (entry && entry.intent === evidence.intentName) {
+      (entry as { protocolFaults: ReadonlyArray<string> }).protocolFaults = causalRequests
+        .filter((r) => !r.semanticOk)
+        .map((r) => `${r.method} ${r.url} -> ${r.status} (${r.errorCode ?? 'ERR'})`);
+    }
+
+    return evidence;
+  }
+
+  /**
    * Runs DomainOracle and promotes tentative Tier-2 patches ONLY if verification succeeds (ADR-0006).
    */
   async verify<TOutput>(

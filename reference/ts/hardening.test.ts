@@ -282,8 +282,9 @@ describe('ICM Hardening Suite (ADR-0005, ADR-0006, ADR-0007)', () => {
     await assert.rejects(() => session.verify(failingOracle, ev1));
     assert.equal(coordinator.getCommittedPatches().length, 0);
 
-    // Attempt 2: Oracle passes -> tentative patch IS promoted!
+    // Attempt 2: Oracle passes (even after attaching causal envelope signals) -> tentative patch IS promoted!
     const ev2 = await session.target(Authenticate, { user: 'u1' });
+    session.attachEvidenceSignals(ev2, [], []);
     await session.verify(passingOracle, ev2);
     assert.equal(coordinator.getCommittedPatches().length, 1);
     assert.equal(coordinator.getCommittedPatches()[0].locator.value, 'login-submit-v2');
