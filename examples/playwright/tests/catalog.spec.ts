@@ -1,17 +1,15 @@
 import { expect } from '@playwright/test';
-import { AddToCart, SearchProduct } from '../src/intents/catalog.intents.ts';
-import { Authenticate } from '../src/intents/auth.intents.ts';
+import { Authenticate } from '../src/domains/auth/auth.intents.ts';
+import { AddToCart, SearchProduct } from '../src/domains/catalog/catalog.intents.ts';
 import { test } from '../src/runtime/icm.fixture.ts';
 
-test.describe('Catalog search and cart', () => {
-  test('customer can search for a product and add it to cart via UI', async ({ icm }) => {
-    // SETUP runs fast API login + cookie syncBarrier
+test.describe('Catalog', () => {
+  test('customer can search and add a product to cart via UI', async ({ icm }) => {
     await icm.setup(Authenticate, {
       email: 'qa@example.com',
       password: process.env.QA_PASSWORD ?? 'test-password',
     });
 
-    // TARGET verifies search + add-to-cart through the actual UI
     const found = await icm.target(SearchProduct, { query: 'running shoes' });
     expect(found.output.matchCount).toBeGreaterThan(0);
 

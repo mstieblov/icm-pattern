@@ -1,8 +1,5 @@
 import { defineFacet, slot } from '../../../../../reference/ts/playwright-facet.ts';
 
-/**
- * Stateless UI Facet covering catalog search and quick add-to-cart controls.
- */
 export const CatalogSearchFacet = defineFacet({
   name: 'CatalogSearchFacet',
   slots: {
@@ -14,7 +11,7 @@ export const CatalogSearchFacet = defineFacet({
       locate: (page) => page.getByRole('button', { name: 'Search' }),
       contract: { role: 'button', intent: 'Trigger catalog search query', mustBeEnabled: true },
     }),
-    resultSkuBadge: slot({
+    firstSkuBadge: slot({
       locate: (page) => page.getByTestId('first-product-sku'),
       contract: { role: 'text', intent: 'First matching product SKU badge' },
     }),
@@ -31,13 +28,12 @@ export const CatalogSearchFacet = defineFacet({
     async search(ui, query: string) {
       await ui.searchInput.fill(query);
       await ui.searchSubmit.click();
-      const firstSku = (await ui.resultSkuBadge.innerText()).trim();
-      return { firstSku };
+      return { firstSku: (await ui.firstSkuBadge.innerText()).trim() };
     },
     async addCurrentToCart(ui) {
       await ui.addToCartButton.click();
-      const countText = (await ui.cartCountBadge.innerText()).trim();
-      return Number.parseInt(countText, 10) || 0;
+      const raw = (await ui.cartCountBadge.innerText()).trim();
+      return Number.parseInt(raw, 10) || 0;
     },
   },
 });

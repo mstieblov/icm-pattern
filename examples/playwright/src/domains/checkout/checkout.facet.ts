@@ -1,8 +1,6 @@
+import type { Page } from '@playwright/test';
 import { defineFacet, slot } from '../../../../../reference/ts/playwright-facet.ts';
 
-/**
- * Stateless UI Facet for checkout payment submission and outcome reading.
- */
 export const CheckoutPaymentFacet = defineFacet({
   name: 'CheckoutPaymentFacet',
   slots: {
@@ -24,7 +22,7 @@ export const CheckoutPaymentFacet = defineFacet({
     }),
     rejectionBanner: slot({
       locate: (page) => page.getByRole('alert'),
-      contract: { role: 'alert', intent: 'Checkout payment rejection message' },
+      contract: { role: 'alert', intent: 'Structured checkout rejection banner' },
     }),
   },
   actions: {
@@ -45,3 +43,10 @@ export const CheckoutPaymentFacet = defineFacet({
     },
   },
 });
+
+/**
+ * Reads structured `data-error-code` from the alert element instead of parsing localized copy.
+ */
+export async function readStructuredRejectionCode(page: Page): Promise<string | null> {
+  return page.getByRole('alert').getAttribute('data-error-code');
+}

@@ -12,8 +12,8 @@ import {
   HealVerifyLockCoordinator,
   IcmSession,
 } from '../../../../reference/ts/runtime.ts';
-import { registerAmbientGuards } from '../bindings/ambient/overlays.ts';
-import type { PlaywrightDriverHandle } from '../bindings/api/setup.bindings.ts';
+import { registerAmbientGuards } from '../platform/ambient.ts';
+import type { PlaywrightDriverHandle } from '../platform/driver.ts';
 import { createIcmRegistry } from './registry.ts';
 
 export interface PlaywrightIcmClient {
@@ -34,10 +34,10 @@ export interface PlaywrightIcmClient {
   ): Promise<void>;
 }
 
-const sharedCoordinator = new HealVerifyLockCoordinator();
-const sharedRegistry = createIcmRegistry();
+const workerCoordinator = new HealVerifyLockCoordinator();
+const workerRegistry = createIcmRegistry();
 
-async function captureCausalEnvelope<T>(
+async function runWithCausalEnvelope<T>(
   driver: PlaywrightDriverHandle,
   fn: () => Promise<T>,
 ): Promise<{ result: T; causalRequests: CausalProtocolRecord[]; consoleFaults: string[] }> {
@@ -47,42 +47,40 @@ async function captureCausalEnvelope<T>(
 
   const onResponse = (response: Response) => {
     const req = response.request();
-    const task = (async () => {
-      let responseBody: unknown;
-      let requestBody: unknown;
-      try {
-        requestBody = req.postDataJSON();
-      } catch {
-        requestBody = undefined;
-      }
-      try {
-        responseBody = await response.json();
-      } catch {
-        responseBody = undefined;
-      }
+    pendingReads.push(
+      (async () => {
+        let requestBody: unknown;
+        let responseBody: unknown;
+        try {
+          requestBody = req.postDataJSON();
+        } catch {
+          requestBody = undefined;
+        }
+        try {
+          responseBody = await response.json();
+        } catch {
+          responseBody = undefined;
+        }
 
-      const classified = classifyProtocolExchange({
-        method: req.method(),
-        url: response.url(),
-        status: response.status(),
-        requestBody,
-        responseBody,
-        traceId: response.headers()['x-request-id'] ?? response.headers()['traceparent'],
-      });
-      if (classified) {
-        causalRequests.push(classified);
-      }
-    })();
-    pendingReads.push(task);
+        const classified = classifyProtocolExchange({
+          method: req.method(),
+          url: response.url(),
+          status: response.status(),
+          requestBody,
+          responseBody,
+          traceId: response.headers()['x-request-id'] ?? response.headers()['traceparent'],
+        });
+        if (classified) {
+          causalRequests.push(classified);
+        }
+      })(),
+    );
   };
 
-  const onPageError = (err: Error) => {
-    consoleFaults.push(err.message);
-  };
+  const onPageError = (err: Error) => consoleFaults.push(err.message);
 
   driver.page.on('response', onResponse);
   driver.page.on('pageerror', onPageError);
-
   try {
     const result = await fn();
     await Promise.allSettled(pendingReads);
@@ -99,34 +97,39 @@ export const test = base.extend<{
 }>({
   icmTraits: [{ platform: 'web', viewport: 'desktop' }, { option: true }],
 
-  icm: async ({ page, request, icmTraits }, use, testInfo) => {
+  icm: async ({ page, request, baseURL, icmTraits }, use, testInfo) => {
     await registerAmbientGuards(page);
 
-    const driver: PlaywrightDriverHandle = { page, request };
-    const shardNamespace = `w${testInfo.workerIndex}-${testInfo.repeatEachIndex}`;
+    const driver: PlaywrightDriverHandle = {
+      page,
+      request,
+      baseURL: baseURL ?? 'http://localhost:3000',
+    };
+    const shardNamespace = `w${testInfo.workerIndex}-r${testInfo.repeatEachIndex}`;
     const session = new IcmSession(
-      sharedRegistry,
+      workerRegistry,
       icmTraits,
       driver,
       shardNamespace,
-      sharedCoordinator,
+      workerCoordinator,
     );
 
     const client: PlaywrightIcmClient = {
       setup: (intent, input) => session.setup(intent, input),
       target: async (intent, input) => {
-        const { result, causalRequests, consoleFaults } = await captureCausalEnvelope(
+        const { result, causalRequests, consoleFaults } = await runWithCausalEnvelope(
           driver,
           () => session.target(intent, input),
         );
-        return { ...result, causalRequests, consoleFaults };
+        // Preserves exact `result` object identity so Heal-Verify-Lock patch promotion stays intact
+        return session.attachEvidenceSignals(result, causalRequests, consoleFaults);
       },
       targetExpectRejection: async (intent, input) => {
-        const { result, causalRequests, consoleFaults } = await captureCausalEnvelope(
+        const { result, causalRequests, consoleFaults } = await runWithCausalEnvelope(
           driver,
           () => session.targetExpectRejection(intent, input),
         );
-        return { ...result, causalRequests, consoleFaults };
+        return session.attachEvidenceSignals(result, causalRequests, consoleFaults);
       },
       verify: (oracle, evidence) => session.verify(oracle, evidence),
     };

@@ -1,4 +1,4 @@
-import { defineIntent } from '../../../../reference/ts/contracts.ts';
+import { defineIntent } from '../../../../../reference/ts/contracts.ts';
 
 export interface SearchProductInput {
   readonly query: string;
@@ -11,14 +11,12 @@ export interface SearchProductOutput {
 
 export const SearchProduct = defineIntent<SearchProductInput, SearchProductOutput>({
   name: 'SearchProduct',
-  description: 'Searches the catalog and returns matching product summary',
+  description: 'Searches catalog and returns matching product summary',
   causalEndpointPattern: /\/api\/catalog\/search|\/graphql/,
   inputSchema: {
     type: 'object',
     required: ['query'],
-    properties: {
-      query: { type: 'string' },
-    },
+    properties: { query: { type: 'string' } },
   },
 });
 

@@ -1,4 +1,4 @@
-import { defineIntent } from '../../../../reference/ts/contracts.ts';
+import { defineIntent } from '../../../../../reference/ts/contracts.ts';
 
 export interface AuthInput {
   readonly email: string;
@@ -30,6 +30,5 @@ export const SignOut = defineIntent<Record<string, never>, { signedOut: true }>(
   name: 'SignOut',
   description: 'Ends the active user session',
   preconditions: ['Authenticated'],
-  postconditions: [],
   invalidates: ['Authenticated', 'CartPopulated'],
 });

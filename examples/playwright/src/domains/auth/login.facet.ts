@@ -1,9 +1,5 @@
 import { defineFacet, slot } from '../../../../../reference/ts/playwright-facet.ts';
 
-/**
- * Stateless UI Facet for login interactions.
- * Replaces a monolithic LoginPage class; holds zero mutable state.
- */
 export const LoginFacet = defineFacet({
   name: 'LoginFacet',
   slots: {

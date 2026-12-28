@@ -1,4 +1,4 @@
-import { defineIntent, type DomainOutcome } from '../../../../reference/ts/contracts.ts';
+import { defineIntent, type DomainOutcome } from '../../../../../reference/ts/contracts.ts';
 
 export interface SubmitOrderInput {
   readonly cartId: string;
@@ -17,11 +17,11 @@ export const SubmitOrder = defineIntent<
   DomainOutcome<OrderReceipt, OrderRejectionCode>
 >({
   name: 'SubmitOrder',
-  description: 'Submits checkout payment and returns either a confirmed receipt or a typed rejection',
+  description: 'Submits checkout payment and returns a confirmed receipt or typed rejection',
   preconditions: ['Authenticated', 'CartPopulated'],
   postconditions: ['OrderConfirmed'],
   invalidates: ['CartPopulated'],
-  causalEndpointPattern: /\/api\/orders/,
+  causalEndpointPattern: /\/api\/orders|\/graphql/,
   inputSchema: {
     type: 'object',
     required: ['cartId', 'cardToken'],

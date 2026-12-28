@@ -2,6 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
   testDir: './tests',
+  globalSetup: './src/runtime/global-setup.ts',
   fullyParallel: true,
   use: {
     baseURL: process.env.BASE_URL ?? 'http://localhost:3000',
@@ -20,6 +21,13 @@ export default defineConfig({
       use: {
         ...devices['iPhone 15'],
         icmTraits: { platform: 'web', viewport: 'mobile' },
+      },
+    },
+    {
+      name: 'desktop-web-terms-v2',
+      use: {
+        ...devices['Desktop Chrome'],
+        icmTraits: { platform: 'web', viewport: 'desktop', flags: ['terms_v2'] },
       },
     },
   ],

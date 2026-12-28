@@ -1,73 +1,43 @@
-# Playwright + `ICM` Example Layout
+# Playwright + `ICM` Reference Architecture (Domain-Sliced)
 
-This directory shows how a real Playwright TypeScript project is structured under the **Intent Contract Model (`ICM`)**—without monolithic `Page` classes, scattered selectors, or flaky UI-only setup steps.
-
-> **Note:** Files here are reference blueprints that import core contracts from `../../reference/ts/` so the root repository stays zero-dependency.
-
----
-
-## Directory Structure
+A production-scalable layout designed for large multi-team Playwright suites. Each domain squad owns an isolated vertical slice under `src/domains/` with zero shared binding files that cause merge conflicts.
 
 ```text
 examples/playwright/
-├── playwright.config.ts              # Matrix projects pass icmTraits (desktop/mobile, flags, etc.)
+├── playwright.config.ts               # Matrix projects (desktop, mobile, flags) + globalSetup doctor
 ├── tests/
-│   ├── catalog.spec.ts               # Search + add-to-cart UI flow (zero selectors)
-│   └── checkout.spec.ts              # Happy path + typed expired-card rejection (no try/catch)
+│   ├── catalog.spec.ts                # Zero selectors, zero Page classes
+│   └── checkout.spec.ts               # Happy path + typed rejection (no try/catch)
 └── src/
-    ├── intents/                      # [I] Pure domain schemas (zero Playwright/DOM imports)
-    │   ├── auth.intents.ts           # Authenticate, SignOut
-    │   ├── catalog.intents.ts        # SearchProduct, AddToCart
-    │   └── checkout.intents.ts       # SubmitOrder (DomainOutcome ok | rejected)
-    ├── bindings/                     # [C] Context-resolved adapters
-    │   ├── facets/                   # Stateless UI micro-units + Semantic Slot contracts
-    │   │   ├── login.facet.ts
+    ├── domains/                       # Self-contained vertical slices (1 folder per squad/domain)
+    │   ├── auth/
+    │   │   ├── auth.intents.ts        # Pure schemas (Authenticate, SignOut)
+    │   │   ├── login.facet.ts         # Stateless UI facet + semantic slots
+    │   │   └── index.ts               # API setup + cookie syncBarrier + LIFO logout + UI binding
+    │   ├── catalog/
+    │   │   ├── catalog.intents.ts     # SearchProduct, AddToCart
     │   │   ├── catalog.facet.ts
-    │   │   └── checkout.facet.ts
-    │   ├── api/
-    │   │   └── setup.bindings.ts     # Fast API shortcuts + syncBarrier + LIFO compensate()
-    │   ├── ambient/
-    │   │   └── overlays.ts           # page.addLocatorHandler() cookie/promo guards
-    │   └── ui.bindings.ts            # Wires facets to Intents + named mid-flow checkpoints
-    ├── oracles/                      # [O] Reusable 3-plane verifiers (UI + REST/GraphQL + console)
-    │   └── checkout.oracle.ts        # OrderConfirmedOracle, createOrderRejectedOracle
-    └── runtime/                      # [R] Test-runner glue
-        ├── registry.ts               # Composes all bindings into one IcmRegistry
-        └── icm.fixture.ts            # Playwright test.extend fixture + causal envelope + forensics
+    │   │   └── index.ts               # Idempotent API setup + SPA syncBarrier + delete cleanup + UI
+    │   └── checkout/
+    │       ├── checkout.intents.ts    # SubmitOrder (DomainOutcome ok | rejected)
+    │       ├── checkout.facet.ts      # Reads structured `data-error-code` (no i18n regex hacks)
+    │       ├── checkout.oracle.ts     # 3-plane OrderConfirmedOracle + rejection Oracle
+    │       └── index.ts               # UI binding + checkpoint('payment-compliance') + terms_v2 hook
+    ├── platform/
+    │   ├── driver.ts                  # Typed PlaywrightDriverHandle (carries baseURL)
+    │   └── ambient.ts                 # page.addLocatorHandler() cookie/promo guards
+    └── runtime/
+        ├── registry.ts                # Thin composition root calling register*Domain()
+        ├── global-setup.ts            # Runs diagnoseMatrix() BEFORE any browser launches
+        ├── icm.fixture.ts             # Preserves evidence identity for Heal-Verify-Lock + forensics
+        └── icm-mcp.server.ts          # Optional MCP tool manifest exporter (not used in CI)
 ```
 
----
+## Key Production Details Demonstrated
 
-## Where Each Concern Lives
-
-| Question | Folder |
-| :--- | :--- |
-| "What business action exists and what state does it require?" | `src/intents/` |
-| "Which Playwright locators live in this widget/section?" | `src/bindings/facets/` |
-| "How do we set up state fast without clicking through 5 screens?" | `src/bindings/api/` |
-| "How do we auto-dismiss cookie banners or promo modals?" | `src/bindings/ambient/` |
-| "How do we prove the action actually succeeded across UI + network + errors?" | `src/oracles/` |
-| "How does Playwright wire traits, causal capture, and teardown?" | `src/runtime/icm.fixture.ts` |
-
----
-
-## Do You Need MCP? Where Do You Register It?
-
-**No — CI and normal Playwright tests do not need MCP at all.** Everything runs deterministically in-process with zero LLM calls and zero MCP server overhead.
-
-MCP is **optional** and only used when you want an AI coding agent (Claude Code, Cursor, Antigravity, VS Code) to call your `Intent` catalog as high-level tools instead of low-level clicks.
-
-If you add MCP:
-1. **In your repo (code):** Add a thin stdio entrypoint at `src/runtime/icm-mcp.server.ts` (outside `tests/` and `src/intents/`) that imports `allIntents` from `src/runtime/registry.ts` and calls `projectIntentsToMcpTools(allIntents)`.
-2. **In your AI client (config):** Register it in `.mcp.json` (Claude Code), `.cursor/mcp.json` (Cursor), `.vscode/mcp.json` (VS Code), or Antigravity's MCP settings — **never** inside `playwright.config.ts` or test files:
-
-```json
-{
-  "mcpServers": {
-    "icm": {
-      "command": "node",
-      "args": ["src/runtime/icm-mcp.server.ts"]
-    }
-  }
-}
-```
+* **Zero merge-conflict hubs:** Each domain exports one `register*Domain(registry)` function.
+* **Boot-time Matrix Doctor (`global-setup.ts`):** Catches missing or dead UI bindings across all `playwright.config.ts` projects before launching browsers.
+* **Cross-cutting checkpoint interceptor (`checkout/index.ts`):** Injects `terms-v2-consent-checkbox` at `ctx.checkpoint('payment-compliance')` when the `terms_v2` flag is active—without duplicating `checkout:ui-web`.
+* **Heal-Verify-Lock identity preserved (`icm.fixture.ts`):** Uses `session.attachEvidenceSignals(...)` instead of `{ ...result }`, so tentative `.icm.patch` promotions stay linked to the verified Oracle.
+* **Cross-worker Tier-2 note:** `HealVerifyLockCoordinator` deduplicates within one Node worker process; across multi-process Playwright workers (`--workers=16`), back the coordinator key with a shared lockfile/SQLite/Redis cache.
+* **Optional MCP:** Run `node examples/playwright/src/runtime/icm-mcp.server.ts` to print the projected MCP tool catalog (JSON Schema) for AI coding agents. CI never needs MCP.
