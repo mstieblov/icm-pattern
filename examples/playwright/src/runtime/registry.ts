@@ -1,11 +1,11 @@
 import { IcmRegistry } from '../../../../reference/ts/resolver.ts';
-import { registerAuthDomain } from './domains/auth/index.ts';
-import { Authenticate, SignOut } from './domains/auth/auth.intents.ts';
-import { registerCatalogDomain } from './domains/catalog/index.ts';
-import { AddToCart, SearchProduct } from './domains/catalog/catalog.intents.ts';
-import { registerCheckoutDomain } from './domains/checkout/index.ts';
-import { SubmitOrder } from './domains/checkout/checkout.intents.ts';
-import type { PlaywrightDriverHandle } from './platform/driver.ts';
+import { registerAuthDomain } from '../domains/auth/index.ts';
+import { Authenticate, SignOut } from '../domains/auth/auth.intents.ts';
+import { registerCatalogDomain } from '../domains/catalog/index.ts';
+import { AddToCart, SearchProduct } from '../domains/catalog/catalog.intents.ts';
+import { registerCheckoutDomain } from '../domains/checkout/index.ts';
+import { SubmitOrder } from '../domains/checkout/checkout.intents.ts';
+import type { PlaywrightDriverHandle } from '../platform/driver.ts';
 
 /**
  * Single composition root wiring self-contained domain slices.
