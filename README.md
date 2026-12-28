@@ -7,11 +7,7 @@ A test automation design pattern built from scratch to solve the structural ceil
 `ICM` replaces screen-centric Page classes with **typed domain transitions (`Intents`)**, **context-resolved adapters (`Facets` & fast `Setup` shortcuts)**, **guarded tiered execution**, and **multi-signal `Oracles`**.
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/icm-sketch-dark.svg" />
-    <source media="(prefers-color-scheme: light)" srcset="assets/icm-sketch-light.svg" />
-    <img src="assets/icm-sketch-light.svg" alt="Intent Contract Model (ICM) Architecture Sketch" width="100%" />
-  </picture>
+  <img src="assets/icm-architecture.jpg" alt="Intent Contract Model (ICM) Hand-Drawn Architecture Diagram" width="100%" />
 </p>
 
 ## What a Test Looks Like
