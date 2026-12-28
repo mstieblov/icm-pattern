@@ -57,18 +57,6 @@ For the full trade-off analysis, complexity math, and edge-case hardening, see [
 - **Examples (`examples/`):** [`playwright/`](examples/playwright/README.md) · [`pytest/`](examples/pytest/README.md) · [`oxium/`](examples/oxium/README.md) · [`selenium/`](examples/selenium/README.md) · [`robot/`](examples/robot/README.md)
 - **Zero-Dependency Reference Kernels (`reference/`):** [TypeScript](reference/ts/) · [Python](reference/python/)
 
-## Run Reference Checks
-
-```sh
-node --test reference/ts/resolver.test.ts reference/ts/hardening.test.ts
-node examples/playwright/src/runtime/icm-mcp.server.ts
-PYTHONPATH=reference/python python3 -m unittest discover -s reference/python -v
-python3 -m unittest discover -s examples/pytest/tests -v
-python3 -m unittest discover -s examples/oxium/tests -v
-python3 -m unittest discover -s examples/selenium/tests -v
-python3 -m unittest discover -s examples/robot/tests -v
-```
-
 ## License
 
 [MIT](LICENSE) — Mykhailo Stieblov (`mstieblov`)
