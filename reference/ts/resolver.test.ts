@@ -77,6 +77,7 @@ describe('Hardened ICM Trait Specificity, Interceptors & Sync Barriers (ADR-0001
 
     // Single Germany SEPA compliance interceptor applies across BOTH Brand A and Brand B
     registry.registerInterceptor({
+      id: 'de-sepa-compliance',
       intent: SubmitOrder,
       transport: 'ui',
       traits: { locale: 'de-DE' },

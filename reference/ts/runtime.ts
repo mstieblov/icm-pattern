@@ -343,8 +343,9 @@ export class IcmSession<TDriver = unknown> {
     this.pendingPatchesForActiveStep = [];
     const started = performance.now();
 
-    const { output, transportUsed, winningBinding, checkpointsVisited, boundContext } =
-      await this.registry.execute(
+    let execResult: Awaited<ReturnType<IcmRegistry<TDriver>['execute']>>;
+    try {
+      execResult = await this.registry.execute(
         intent,
         {
           traits: this.traits,
@@ -354,6 +355,13 @@ export class IcmSession<TDriver = unknown> {
         },
         input,
       );
+    } catch (err) {
+      // Discard any tentative patches staged during a failed execution
+      this.pendingPatchesForActiveStep = [];
+      throw err;
+    }
+
+    const { output, transportUsed, winningBinding, checkpointsVisited, boundContext } = execResult;
 
     if (winningBinding.compensate) {
       const compensateFn = winningBinding.compensate.bind(winningBinding);
