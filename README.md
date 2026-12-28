@@ -2,6 +2,10 @@
 
 [![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.25730735-blue)](https://doi.org/10.5281/zenodo.25730735)
 
+<p align="center">
+  <img src="assets/icm-banner.jpg" alt="Intent Contract Model (ICM) Banner" width="100%" />
+</p>
+
 An architecture pattern for large-scale and AI-assisted test automation.
 
 The **Page Object Model (`POM`)** is a great pattern and still the right choice for many projects—it is simple, familiar, and works well when tests map cleanly onto screens. **`ICM` is intentionally more structured and carries more upfront complexity.** It is built for a different scope: large suites with heavy setup overhead, evolving UIs across platforms or feature flags, and teams introducing AI agents without risking silent test regressions.
