@@ -58,7 +58,8 @@ test('customer can complete checkout', async ({ icm }) => {
   - [02 — Core `ICM` Architecture](docs/02-icm-core-architecture.md)
   - [03 — Playwright UI Blueprint](docs/03-playwright-integration.md)
 - **Examples (`examples/`)**
-  - [Playwright Project Layout & Flow Coverage](examples/playwright/README.md)
+  - [Playwright — Domain-Sliced Production Layout (`examples/playwright/`)](examples/playwright/README.md)
+  - [`pytest` — Omnichannel Mobile + Web Layout (`examples/pytest/`)](examples/pytest/README.md)
 - **Scientific Research (`research/`)**
   - [01 — Formal State Model, Complexity Bounds & Split-Brain Proofs](research/01-formal-model-and-complexity.md)
   - [02 — 100% UI-Only Mode vs. Multi-Transport Winnings](research/02-ui-only-vs-multi-transport-analysis.md)
@@ -80,7 +81,9 @@ test('customer can complete checkout', async ({ icm }) => {
 
 ```sh
 node --test reference/ts/resolver.test.ts reference/ts/hardening.test.ts
+node examples/playwright/src/runtime/icm-mcp.server.ts
 PYTHONPATH=reference/python python3 -m unittest discover -s reference/python -v
+python3 -m unittest discover -s examples/pytest/tests -v
 ```
 
 ## License
