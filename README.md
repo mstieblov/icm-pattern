@@ -26,23 +26,136 @@ Both `POM` and `ICM` are **object-oriented**. The difference is *how* they apply
 
 **No external package required:** `reference/` holds small zero-dependency kernels purely so the `examples/` folders don't duplicate boilerplate inside this repo. In your own project, you own those base interfaces directly inside your `adapter/` or `runtime/` layer—test authors only import `Intent`s, `Oracle`s, and the `icm` fixture.
 
-## What a Test Looks Like
+## Side-by-Side: Inheritance (`POM`) vs. Strategy Composition (`ICM`)
 
-Tests focus on **what the user does** and **what must be true**, without referencing selectors or page classes:
+In **`POM`**, variants often turn into subclasses or branching inside a stateful screen object:
 
 ```ts
-test('customer can complete checkout', async ({ icm }) => {
-  // Precondition setup: fast API/seed adapter + syncBarrier when available, UI fallback otherwise
+class BaseCheckoutPage {
+  constructor(protected readonly page: Page) {}
+  async pay(cardToken: string) {
+    await this.page.getByLabel('Card number').fill(cardToken);
+    await this.page.getByTestId('checkout-submit-btn').click();
+  }
+}
+
+class TermsV2CheckoutPage extends BaseCheckoutPage {
+  async pay(cardToken: string) {
+    await this.page.getByTestId('terms-v2-consent-checkbox').check();
+    await super.pay(cardToken);
+  }
+}
+```
+
+In **`ICM`**, the base checkout flow stays untouched. Variants compose via a typed strategy (`Binding`) or a named mid-flow checkpoint interceptor:
+
+```ts
+registry.register({
+  id: 'checkout:ui-web',
+  intent: SubmitOrder,
+  transport: 'ui',
+  traits: { platform: 'web' },
+  async execute(ctx, input) {
+    await ctx.driver.page.goto('/checkout');
+    await ctx.checkpoint('payment-compliance');
+    const result = await CheckoutPaymentFacet.bind(ctx.driver.page).submitPayment(input.cardToken);
+    return result.kind === 'rejected'
+      ? rejectedOutcome(result.code, result.message)
+      : okOutcome(result);
+  },
+});
+
+registry.registerInterceptor({
+  id: 'checkout:terms-v2-consent',
+  intent: SubmitOrder,
+  transport: 'ui',
+  traits: { flags: ['terms_v2'] },
+  checkpoints: {
+    'payment-compliance': async (ctx) => {
+      await ctx.driver.page.getByTestId('terms-v2-consent-checkbox').check();
+    },
+  },
+});
+```
+
+## Real-World Test Examples
+
+### Focused E2E Checkout (Playwright / TypeScript)
+
+```ts
+test('customer can complete checkout with a valid card', async ({ icm }) => {
   await icm.setup(Authenticate, { email: 'qa@example.com', password });
-  const cart = await icm.setup(AddToCart, { sku: 'PRO-42', qty: 1 });
+  const cart = await icm.setup(AddToCart, { sku: 'SHOE-42', qty: 1 });
 
-  // Target under test: locked to UI, captures causal network/error signals, strict AI guardrails
-  const order = await icm.target(SubmitOrder, { cartId: cart.cartId, cardToken });
+  const order = await icm.target(SubmitOrder, {
+    cartId: cart.cartId,
+    cardToken: 'tok_visa_valid',
+  });
 
-  // Verifies UI state, causal REST/GraphQL response, and runtime errors together
   await icm.verify(OrderConfirmedOracle, order);
 });
 ```
+
+### Typed Negative / Rejection Flow (No `try/catch`)
+
+```ts
+test('shows a structured rejection when card is expired', async ({ icm }) => {
+  await icm.setup(Authenticate, { email: 'qa@example.com', password });
+  const cart = await icm.setup(AddToCart, { sku: 'SHOE-42', qty: 1 });
+
+  const rejection = await icm.targetExpectRejection(SubmitOrder, {
+    cartId: cart.cartId,
+    cardToken: 'tok_visa_expired',
+  });
+
+  await icm.verify(createOrderRejectedOracle('CARD_EXPIRED'), rejection);
+});
+```
+
+### Multi-Step UI Flow (Catalog Search → Add to Cart)
+
+```ts
+test('customer can search and add a product to cart via UI', async ({ icm }) => {
+  await icm.setup(Authenticate, { email: 'qa@example.com', password });
+
+  const found = await icm.target(SearchProduct, { query: 'running shoes' });
+  expect(found.output.matchCount).toBeGreaterThan(0);
+
+  const added = await icm.target(AddToCart, { sku: found.output.firstSku, qty: 1 });
+  expect(added.output.totalItems).toBe(1);
+  expect(added.consoleFaults).toEqual([]);
+});
+```
+
+### Omnichannel Mobile + Web (`pytest` + Oxium + Playwright)
+
+```python
+def test_admin_approves_mobile_order(buyer_icm, admin_icm):
+    buyer_icm.setup(Authenticate, AuthIn(email="buyer@example.com", password="secret"))
+    cart = buyer_icm.setup(AddToCart, AddToCartIn(sku="SHOE-42", qty=1))
+    order = buyer_icm.target(SubmitOrder, SubmitOrderIn(cart_id=cart.cart_id, card_token="tok_valid"))
+    buyer_icm.verify(order_confirmed_oracle, order)
+
+    approval = admin_icm.target(
+        ApproveFlaggedOrder,
+        ApproveFlaggedOrderIn(order_id=order.output.value.order_id),
+    )
+    admin_icm.verify(order_approved_oracle, approval)
+```
+
+## How AI Fits Without Hiding Bugs
+
+- **Steady-state CI runs at Tier 1** using locked native locators (`0` LLM tokens).
+- Only when a locator misses does **Tier 2** inspect a compact accessibility / `FlatUiNode` digest.
+- **Anti-masking guardrail:** if a `TARGET` button is missing or disabled, Tier 2 fails immediately instead of routing around the defect.
+- If a locator was simply renamed, **Tier 3** stages a declarative JSON `.icm.patch`—and writes it **only if** the downstream Causal Oracle passes.
+
+## When *Not* to Use `ICM`
+
+Use the simplest pattern that fits your project:
+
+- Small, single-surface apps (`< 40` tests) where plain Playwright / `pytest` fixtures or simple Page Objects are faster to read and write.
+- Pure visual/canvas apps (WebGL, 3D games) where structured accessibility/UI trees don't exist.
 
 ## Core Ideas
 
