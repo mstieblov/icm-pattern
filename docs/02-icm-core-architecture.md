@@ -7,11 +7,11 @@ The **Intent Contract Model (`ICM`)** replaces `POM` by inverting its two founda
 | Dimension | Page Object Model (`POM`) | Intent Contract Model (`ICM`) |
 | :--- | :--- | :--- |
 | **Primary Axis** | **Page** — UI geography & URL boundaries | **Intent** — Domain capability & state transition |
-| **Methodology** | **Object** — Mutable OOP class hierarchies | **Contract** — Typed schemas, trait bindings, & causal invariants |
-| **Transport** | Locked to UI driver (`page`) | Pluggable (`UI Facet`, `API Shortcut`, `State Seed`) |
-| **Multi-Brand** | Subclassing or `if (brand)` branches | CSS-like $N$-dimensional Trait Specificity |
-| **AI / Agent Role** | Unbounded runtime healing or brittle codegen | Guardrailed Tier-2 drift recovery $\rightarrow$ Tier-3 git patch |
-| **Verification** | Ad-hoc DOM `expect()` assertions | Multi-signal **Causal Oracles** (DOM + Protocol + Telemetry) |
+| **Methodology** | **Object** — Stateful OOP class hierarchies | **Contract** — Typed schemas, context bindings, & causal invariants |
+| **Setup vs. Target** | Locked to UI driver (`page`) for all steps | `SETUP` elevates `seed/api` + `syncBarrier`; `TARGET` locks `ui` |
+| **Context Variance** | `BasePage` subclassing or `if/else` flags | CSS-like Context Specificity (`platform`, `viewport`, `tier`, `flag`, `locale`, `brand`) |
+| **AI / Agent Role** | Unbounded runtime healing or brittle codegen | Guardrailed Tier-2 drift recovery $\rightarrow$ Tier-3 declarative `.icm.patch` |
+| **Verification** | Ad-hoc DOM `expect()` assertions | Multi-signal **Causal Oracles** (Surface + Protocol + Telemetry) |
 
 ---
 
