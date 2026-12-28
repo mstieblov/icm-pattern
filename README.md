@@ -16,12 +16,13 @@ Use the simplest pattern that fits your suite.
 
 Both `POM` and `ICM` are **object-oriented**. The difference is *how* they apply OOP: `POM` leans on **class inheritance** around screens (`CheckoutPage extends BasePage`), while `ICM` leans on **composition, interfaces, and strategy objects** around domain actions.
 
-| OOP Concept | `POM` | `ICM` |
+| OOP Principle | How `POM` Usually Applies It | How `ICM` Applies It |
 | :--- | :--- | :--- |
-| **Primary unit** | Stateful `Page` class (selectors + flow + waits) | Small, stateless `Facet` + typed `Intent` contract |
-| **Handling variants** | Subclass trees (`extends BasePage`) or `if/else` | Strategy objects (`Binding`s) matched by context |
-| **Assertions** | Ad-hoc inside tests or `Page` methods | Reusable `Oracle` verifier objects |
-| **Coordination** | Implicit inside test scripts | `Session` / `Registry` coordinator objects |
+| **Encapsulation** | Bundles selectors + flows + waits for an entire screen in one `Page` class | Keeps selectors inside small, stateless **`Facet`** objects; keeps domain rules inside **`Intent`** contracts |
+| **Inheritance vs. Composition** | Often evolves into `BasePage -> CheckoutPage -> MobileCheckoutPage -> VariantCheckoutPage` | Zero inheritance trees — **`Binding`** strategies compose small **`Facet`** objects |
+| **Polymorphism** | Overriding methods in subclasses or branching with `if/else` | Multiple **`Binding`** strategy objects implement the same **`Intent`** interface (`api` vs. `ui`, `web` vs. `android` vs. `ios`) |
+| **Single Responsibility** | A `Page` class changes when selectors, layout, flows, or assertions change | Each piece has one reason to change: `Intent` (contract), `Facet` (UI controls), `Binding` (how to run), `Oracle` (how to verify) |
+| **Open-Closed Principle** | Adding a new variant or experiment often means editing existing `Page` classes | Add a new `Binding` or checkpoint interceptor without editing existing tests or flows |
 
 **No external package required:** `reference/` holds small zero-dependency kernels purely so the `examples/` folders don't duplicate boilerplate inside this repo. In your own project, you own those base interfaces directly inside your `adapter/` or `runtime/` layer—test authors only import `Intent`s, `Oracle`s, and the `icm` fixture.
 
