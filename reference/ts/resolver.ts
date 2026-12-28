@@ -1,20 +1,26 @@
 /**
- * ADR-0001 Reference Implementation:
- * CSS-Like N-Dimensional Trait Specificity Resolver
+ * ADR-0001 & ADR-0004 Hardened Reference Implementation:
+ * Power-of-Two N-Dimensional Trait Specificity Resolver + Orthogonal Interceptors + Sync Barriers
  */
 
 import type {
+  BindingExecutionContext,
   ExecutionPosture,
   IntentBinding,
   IntentContract,
+  IntentInterceptor,
   RuntimeTraits,
   TraitPredicate,
   TransportKind,
 } from './contracts.ts';
 
+/**
+ * Strictly super-increasing binary weights (2^k) guaranteeing zero scalar tie collisions.
+ */
 const AXIS_WEIGHTS = {
-  flag: 16,
-  brand: 8,
+  flag: 32,
+  brand: 16,
+  platform: 8,
   locale: 4,
   tier: 2,
   viewport: 1,
@@ -32,8 +38,8 @@ const TARGET_TRANSPORT_PRIORITY: Record<TransportKind, number> = {
   seed: 1,
 };
 
-export interface ScoredMatch<TInput, TOutput, TDriver> {
-  readonly binding: IntentBinding<TInput, TOutput, TDriver>;
+export interface ScoredMatch<T> {
+  readonly item: T;
   readonly matchedKeys: number;
   readonly axisWeight: number;
   readonly transportPriority: number;
@@ -51,6 +57,14 @@ function matchesPredicate(predicate: TraitPredicate, active: RuntimeTraits): {
     if (predicate.brand !== active.brand) return { compatible: false, matchedKeys: 0, axisWeight: 0 };
     matchedKeys += 1;
     axisWeight += AXIS_WEIGHTS.brand;
+  }
+
+  if (predicate.platform !== undefined) {
+    if (predicate.platform !== active.platform) {
+      return { compatible: false, matchedKeys: 0, axisWeight: 0 };
+    }
+    matchedKeys += 1;
+    axisWeight += AXIS_WEIGHTS.platform;
   }
 
   if (predicate.locale !== undefined) {
@@ -87,6 +101,7 @@ function matchesPredicate(predicate: TraitPredicate, active: RuntimeTraits): {
 
 export class IcmRegistry<TDriver = unknown> {
   private readonly bindings: Array<IntentBinding<any, any, TDriver>> = [];
+  private readonly interceptors: Array<IntentInterceptor<any, any, TDriver>> = [];
 
   register<TInput, TOutput>(binding: IntentBinding<TInput, TOutput, TDriver>): this {
     const duplicate = this.bindings.find(
@@ -102,6 +117,13 @@ export class IcmRegistry<TDriver = unknown> {
       );
     }
     this.bindings.push(binding);
+    return this;
+  }
+
+  registerInterceptor<TInput, TOutput>(
+    interceptor: IntentInterceptor<TInput, TOutput, TDriver>,
+  ): this {
+    this.interceptors.push(interceptor);
     return this;
   }
 
@@ -131,7 +153,58 @@ export class IcmRegistry<TDriver = unknown> {
         `No compatible ICM binding for intent "${intent.name}" [posture=${posture}] under traits ${JSON.stringify(traits)}.`,
       );
     }
-    return candidates[0].binding;
+    return candidates[0].item;
+  }
+
+  /**
+   * Executes winning binding composed with matching ADR-0004 Trait Interceptors
+   * and enforces the Client Synchronization Barrier (`syncBarrier`) on non-UI SETUP steps.
+   */
+  async execute<TInput, TOutput>(
+    intent: IntentContract<TInput, TOutput>,
+    ctx: BindingExecutionContext<TDriver>,
+    input: TInput,
+    lockedTransport?: TransportKind,
+  ): Promise<{ output: TOutput; transportUsed: TransportKind }> {
+    const primary = this.resolve(intent, ctx.traits, ctx.posture, lockedTransport);
+    const matchingInterceptors = this.resolveInterceptors(intent, ctx.traits, primary.transport);
+
+    for (const ic of matchingInterceptors) {
+      if (ic.before) await ic.before(ctx, input);
+    }
+
+    let output = await primary.execute(ctx, input);
+
+    for (const ic of matchingInterceptors) {
+      if (ic.after) {
+        const modified = await ic.after(ctx, input, output);
+        if (modified !== undefined) output = modified;
+      }
+    }
+
+    if (ctx.posture === 'SETUP' && primary.transport !== 'ui' && primary.syncBarrier) {
+      await primary.syncBarrier(ctx, output);
+    }
+
+    return { output, transportUsed: primary.transport };
+  }
+
+  private resolveInterceptors<TInput, TOutput>(
+    intent: IntentContract<TInput, TOutput>,
+    traits: RuntimeTraits,
+    activeTransport: TransportKind,
+  ): Array<IntentInterceptor<TInput, TOutput, TDriver>> {
+    const scored: Array<{ ic: IntentInterceptor<TInput, TOutput, TDriver>; weight: number }> = [];
+    for (const ic of this.interceptors) {
+      if (ic.intent.name !== intent.name) continue;
+      if (ic.transport && ic.transport !== activeTransport) continue;
+      const m = matchesPredicate(ic.traits, traits);
+      if (!m.compatible) continue;
+      scored.push({ ic, weight: m.axisWeight });
+    }
+    // Least-specific outer -> most-specific inner
+    scored.sort((a, b) => a.weight - b.weight);
+    return scored.map((s) => s.ic);
   }
 
   private resolveCandidates<TInput, TOutput>(
@@ -139,9 +212,9 @@ export class IcmRegistry<TDriver = unknown> {
     traits: RuntimeTraits,
     posture: ExecutionPosture,
     allowedTransports?: ReadonlyArray<TransportKind>,
-  ): Array<ScoredMatch<TInput, TOutput, TDriver>> {
+  ): Array<ScoredMatch<IntentBinding<TInput, TOutput, TDriver>>> {
     const priorityTable = posture === 'SETUP' ? SETUP_TRANSPORT_PRIORITY : TARGET_TRANSPORT_PRIORITY;
-    const matches: Array<ScoredMatch<TInput, TOutput, TDriver>> = [];
+    const matches: Array<ScoredMatch<IntentBinding<TInput, TOutput, TDriver>>> = [];
 
     for (const binding of this.bindings) {
       if (binding.intent.name !== intent.name) continue;
@@ -151,7 +224,7 @@ export class IcmRegistry<TDriver = unknown> {
       if (!score.compatible) continue;
 
       matches.push({
-        binding,
+        item: binding,
         matchedKeys: score.matchedKeys,
         axisWeight: score.axisWeight,
         transportPriority: priorityTable[binding.transport],
@@ -159,8 +232,6 @@ export class IcmRegistry<TDriver = unknown> {
     }
 
     matches.sort((a, b) => {
-      // In SETUP mode, prefer faster transport (seed > api > ui) first, then trait specificity.
-      // In TARGET mode, transport is locked (e.g., ui), so specificity governs directly.
       if (posture === 'SETUP' && b.transportPriority !== a.transportPriority) {
         return b.transportPriority - a.transportPriority;
       }
@@ -175,6 +246,7 @@ export class IcmRegistry<TDriver = unknown> {
   private normalizePredicate(p: TraitPredicate): Record<string, unknown> {
     return {
       brand: p.brand ?? null,
+      platform: p.platform ?? null,
       locale: p.locale ?? null,
       viewport: p.viewport ?? null,
       tier: p.tier ?? null,

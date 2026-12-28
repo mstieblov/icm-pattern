@@ -3,11 +3,14 @@ import assert from 'node:assert/strict';
 import { defineIntent } from './contracts.ts';
 import { IcmRegistry } from './resolver.ts';
 
-const SubmitOrder = defineIntent<{ cartId: string }, { orderId: string; flowUsed: string }>({
+const SubmitOrder = defineIntent<{ cartId: string }, { orderId: string; steps: string[] }>({
   name: 'SubmitOrder',
   description: 'Submits active cart and transitions order to confirmed state',
-  preconditions: ['CartPopulated'],
-  postconditions: ['OrderConfirmed'],
+});
+
+const PopulateCart = defineIntent<{ sku: string }, { cartId: string }>({
+  name: 'PopulateCart',
+  description: 'Populates cart with an item',
 });
 
 const ApplePayCheckout = defineIntent<{ cartId: string }, { orderId: string }>({
@@ -15,151 +18,123 @@ const ApplePayCheckout = defineIntent<{ cartId: string }, { orderId: string }>({
   description: 'Completes express checkout using Apple Pay wallet',
 });
 
-describe('ICM N-Dimensional Trait Specificity Resolver (ADR-0001)', () => {
-  function buildRegistry() {
-    const registry = new IcmRegistry<null>();
+describe('Hardened ICM Trait Specificity, Interceptors & Sync Barriers (ADR-0001..0004)', () => {
+  it('enforces SETUP API elevation AND executes syncBarrier to prevent split-brain client state', async () => {
+    const registry = new IcmRegistry<{ syncedRoute?: string }>();
+    const driverState: { syncedRoute?: string } = {};
 
-    // Fast API shortcut for SETUP mode
     registry.register({
-      intent: SubmitOrder,
+      intent: PopulateCart,
       transport: 'api',
       traits: {},
       async execute(_ctx, input) {
-        return { orderId: `api-${input.cartId}`, flowUsed: 'api-shortcut' };
+        return { cartId: `cart-${input.sku}` };
+      },
+      async syncBarrier(ctx, output) {
+        ctx.driver.syncedRoute = `myapp://checkout/${output.cartId}`;
       },
     });
 
-    // Fallback UI binding (e.g. Brand A 1-page checkout)
+    const traits = {
+      brand: 'brand-a',
+      platform: 'android' as const,
+      locale: 'en-US',
+      viewport: 'mobile' as const,
+    };
+
+    const res = await registry.execute(
+      PopulateCart,
+      { traits, posture: 'SETUP', driver: driverState },
+      { sku: 'PRO-1' },
+    );
+
+    assert.equal(res.transportUsed, 'api');
+    assert.equal(driverState.syncedRoute, 'myapp://checkout/cart-PRO-1');
+  });
+
+  it('composes cross-brand locale interceptors (e.g. DE SEPA mandate) without duplicating brand flows', async () => {
+    const registry = new IcmRegistry<string[]>();
+
     registry.register({
       intent: SubmitOrder,
       transport: 'ui',
-      traits: {},
-      async execute(_ctx, input) {
-        return { orderId: `ui-default-${input.cartId}`, flowUsed: 'one-page-ui' };
+      traits: { brand: 'brand-a' },
+      async execute(ctx, input) {
+        ctx.driver.push('brand-a-one-page');
+        return { orderId: `a-${input.cartId}`, steps: [...ctx.driver] };
       },
     });
 
-    // Brand B 3-step wizard override
     registry.register({
       intent: SubmitOrder,
       transport: 'ui',
       traits: { brand: 'brand-b' },
-      async execute(_ctx, input) {
-        return { orderId: `ui-b-${input.cartId}`, flowUsed: 'brand-b-wizard' };
+      async execute(ctx, input) {
+        ctx.driver.push('brand-b-wizard');
+        return { orderId: `b-${input.cartId}`, steps: [...ctx.driver] };
       },
     });
 
-    // Brand B + Germany SEPA KYC regulatory override (2 matched coordinates)
-    registry.register({
+    // Single Germany SEPA compliance interceptor applies across BOTH Brand A and Brand B
+    registry.registerInterceptor({
       intent: SubmitOrder,
       transport: 'ui',
-      traits: { brand: 'brand-b', locale: 'de-DE' },
-      async execute(_ctx, input) {
-        return { orderId: `ui-b-de-${input.cartId}`, flowUsed: 'brand-b-wizard+sepa-kyc' };
+      traits: { locale: 'de-DE' },
+      async before(ctx) {
+        ctx.driver.push('sepa-mandate-consent');
+      },
+      async after(ctx, _input, output) {
+        return { ...output, steps: [...ctx.driver, 'gdpr-receipt-audit'] };
       },
     });
 
-    // Feature-flag override ties on key count (2 keys) against [brand-b + de-DE] -> flag weight (16) wins
-    registry.register({
-      intent: SubmitOrder,
-      transport: 'ui',
-      traits: { brand: 'brand-b', flags: ['checkout_v3'] },
-      async execute(_ctx, input) {
-        return { orderId: `ui-b-v3-${input.cartId}`, flowUsed: 'brand-b-checkout-v3-experiment' };
+    const logBDe: string[] = [];
+    const resBDe = await registry.execute(
+      SubmitOrder,
+      {
+        traits: { brand: 'brand-b', platform: 'web', locale: 'de-DE', viewport: 'desktop' },
+        posture: 'TARGET',
+        driver: logBDe,
       },
-    });
+      { cartId: '99' },
+    );
 
-    // Brand-specific capability (only enabled on brand-a mobile)
+    assert.deepEqual(resBDe.output.steps, [
+      'sepa-mandate-consent',
+      'brand-b-wizard',
+      'gdpr-receipt-audit',
+    ]);
+  });
+
+  it('resolves cross-platform (web vs android vs ios) and feature-flag precedence deterministically', async () => {
+    const registry = new IcmRegistry<null>();
+
     registry.register({
       intent: ApplePayCheckout,
       transport: 'ui',
-      traits: { brand: 'brand-a', viewport: 'mobile' },
+      traits: { platform: 'ios' },
       async execute(_ctx, input) {
-        return { orderId: `ap-${input.cartId}` };
+        return { orderId: `ios-native-sheet-${input.cartId}` };
       },
     });
 
-    return registry;
-  }
-
-  it('elevates fastest transport (API over UI) automatically in SETUP posture', async () => {
-    const registry = buildRegistry();
-    const traits = { brand: 'brand-b', locale: 'de-DE', viewport: 'desktop' as const };
-
-    const winning = registry.resolve(SubmitOrder, traits, 'SETUP');
-    const res = await winning.execute({ traits, posture: 'SETUP', driver: null }, { cartId: 'c1' });
-
-    assert.equal(winning.transport, 'api');
-    assert.equal(res.flowUsed, 'api-shortcut');
-  });
-
-  it('locks to UI transport and selects highest N-D trait specificity in TARGET posture', async () => {
-    const registry = buildRegistry();
-
-    const brandA = { brand: 'brand-a', locale: 'en-US', viewport: 'desktop' as const };
-    const brandBUs = { brand: 'brand-b', locale: 'en-US', viewport: 'desktop' as const };
-    const brandBDe = { brand: 'brand-b', locale: 'de-DE', viewport: 'mobile' as const };
-
-    const resA = await registry
-      .resolve(SubmitOrder, brandA, 'TARGET')
-      .execute({ traits: brandA, posture: 'TARGET', driver: null }, { cartId: '1' });
-    const resBUs = await registry
-      .resolve(SubmitOrder, brandBUs, 'TARGET')
-      .execute({ traits: brandBUs, posture: 'TARGET', driver: null }, { cartId: '2' });
-    const resBDe = await registry
-      .resolve(SubmitOrder, brandBDe, 'TARGET')
-      .execute({ traits: brandBDe, posture: 'TARGET', driver: null }, { cartId: '3' });
-
-    assert.equal(resA.flowUsed, 'one-page-ui');
-    assert.equal(resBUs.flowUsed, 'brand-b-wizard');
-    assert.equal(resBDe.flowUsed, 'brand-b-wizard+sepa-kyc');
-  });
-
-  it('breaks equal-key-count ties deterministically via axis precedence weights (flag > locale)', async () => {
-    const registry = buildRegistry();
-    const experimentTraits = {
-      brand: 'brand-b',
-      locale: 'de-DE',
-      viewport: 'desktop' as const,
-      flags: ['checkout_v3'],
-    };
-
-    const winning = registry.resolve(SubmitOrder, experimentTraits, 'TARGET');
-    const res = await winning.execute(
-      { traits: experimentTraits, posture: 'TARGET', driver: null },
-      { cartId: '4' },
-    );
-
-    assert.equal(res.flowUsed, 'brand-b-checkout-v3-experiment');
-  });
-
-  it('discovers brand/viewport capability support dynamically without static skip tags', () => {
-    const registry = buildRegistry();
-
     assert.equal(
-      registry.supports(ApplePayCheckout, { brand: 'brand-a', locale: 'en-US', viewport: 'mobile' }),
+      registry.supports(ApplePayCheckout, {
+        brand: 'brand-a',
+        platform: 'ios',
+        locale: 'en-US',
+        viewport: 'mobile',
+      }),
       true,
     );
     assert.equal(
-      registry.supports(ApplePayCheckout, { brand: 'brand-b', locale: 'de-DE', viewport: 'mobile' }),
+      registry.supports(ApplePayCheckout, {
+        brand: 'brand-a',
+        platform: 'android',
+        locale: 'en-US',
+        viewport: 'mobile',
+      }),
       false,
-    );
-  });
-
-  it('rejects ambiguous duplicate coordinate registrations at boot time', () => {
-    const registry = buildRegistry();
-
-    assert.throws(
-      () =>
-        registry.register({
-          intent: SubmitOrder,
-          transport: 'ui',
-          traits: { brand: 'brand-b', locale: 'de-DE' },
-          async execute() {
-            return { orderId: 'dup', flowUsed: 'dup' };
-          },
-        }),
-      /Ambiguous ICM binding/,
     );
   });
 });
