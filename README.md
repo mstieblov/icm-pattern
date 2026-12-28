@@ -57,6 +57,8 @@ test('customer can complete checkout', async ({ icm }) => {
   - [01 — Why `POM` Breaks at Scale](docs/01-why-pom-breaks.md)
   - [02 — Core `ICM` Architecture](docs/02-icm-core-architecture.md)
   - [03 — Playwright UI Blueprint](docs/03-playwright-integration.md)
+- **Examples (`examples/`)**
+  - [Playwright Project Layout & Flow Coverage](examples/playwright/README.md)
 - **Scientific Research (`research/`)**
   - [01 — Formal State Model, Complexity Bounds & Split-Brain Proofs](research/01-formal-model-and-complexity.md)
   - [02 — 100% UI-Only Mode vs. Multi-Transport Winnings](research/02-ui-only-vs-multi-transport-analysis.md)
