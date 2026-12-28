@@ -81,10 +81,10 @@ class IcmAttributionError(RuntimeError):
 
 @dataclass(frozen=True)
 class RuntimeTraits:
-    brand: str
-    locale: str
     platform: PlatformKind = "web"
     viewport: ViewportKind = "desktop"
+    brand: str | None = None
+    locale: str | None = None
     tier: str | None = None
     flags: frozenset[str] = field(default_factory=frozenset)
 

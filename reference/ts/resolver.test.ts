@@ -138,4 +138,22 @@ describe('Hardened ICM Trait Specificity, Interceptors & Sync Barriers (ADR-0001
       false,
     );
   });
+
+  it('works out-of-the-box on single-product suites with zero brand/locale boilerplate', async () => {
+    const registry = new IcmRegistry<null>().register({
+      intent: PopulateCart,
+      transport: 'ui',
+      traits: {},
+      async execute(_ctx, input) {
+        return { cartId: `single-product-${input.sku}` };
+      },
+    });
+
+    const res = await registry.execute(
+      PopulateCart,
+      { traits: {}, posture: 'TARGET', driver: null },
+      { sku: 'CORE-1' },
+    );
+    assert.equal(res.output.cartId, 'single-product-CORE-1');
+  });
 });

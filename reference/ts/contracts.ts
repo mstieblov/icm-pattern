@@ -9,10 +9,10 @@ export type PlatformKind = 'web' | 'android' | 'ios';
 export type ExecutionPosture = 'SETUP' | 'TARGET';
 
 export interface RuntimeTraits {
-  readonly brand: string;
+  readonly brand?: string;
   readonly platform?: PlatformKind;
-  readonly locale: string;
-  readonly viewport: 'desktop' | 'mobile' | 'tablet';
+  readonly locale?: string;
+  readonly viewport?: 'desktop' | 'mobile' | 'tablet';
   readonly tier?: 'guest' | 'member' | 'vip';
   readonly flags?: ReadonlyArray<string>;
 }
