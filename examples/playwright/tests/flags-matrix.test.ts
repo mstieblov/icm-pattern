@@ -4,7 +4,7 @@ import { createIcmRegistry } from '../src/runtime/registry.ts';
 import { Authenticate } from '../src/domains/auth/auth.intents.ts';
 import { AddToCart } from '../src/domains/catalog/catalog.intents.ts';
 import { SubmitOrder } from '../src/domains/checkout/checkout.intents.ts';
-import { IcmSession } from '../src/icm/runtime.ts';
+import { IcmSession } from '../src/core/runtime.ts';
 import type { PlaywrightDriverHandle } from '../src/platform/driver.ts';
 
 function createFakePlaywrightDriver(events: string[]): PlaywrightDriverHandle {

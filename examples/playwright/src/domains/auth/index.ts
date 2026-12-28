@@ -1,4 +1,4 @@
-import type { IcmRegistry } from '../../icm/resolver.ts';
+import type { IcmRegistry } from '../../core/resolver.ts';
 import type { PlaywrightDriverHandle } from '../../platform/driver.ts';
 import { Authenticate, SignOut } from './auth.intents.ts';
 import { LoginFacet } from './login.facet.ts';

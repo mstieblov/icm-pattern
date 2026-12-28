@@ -1,4 +1,4 @@
-import { defineFacet, slot } from '../../icm/playwright-facet.ts';
+import { defineFacet, slot } from '../../core/playwright-facet.ts';
 
 /**
  * Stateless UI Facet for the `express_checkout_v3` experiment.

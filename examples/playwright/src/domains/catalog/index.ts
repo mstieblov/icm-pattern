@@ -1,4 +1,4 @@
-import type { IcmRegistry } from '../../icm/resolver.ts';
+import type { IcmRegistry } from '../../core/resolver.ts';
 import type { PlaywrightDriverHandle } from '../../platform/driver.ts';
 import { CatalogSearchFacet } from './catalog.facet.ts';
 import { AddToCart, SearchProduct } from './catalog.intents.ts';

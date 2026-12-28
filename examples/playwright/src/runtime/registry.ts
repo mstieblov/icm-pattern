@@ -1,4 +1,4 @@
-import { IcmRegistry } from '../icm/resolver.ts';
+import { IcmRegistry } from '../core/resolver.ts';
 import { registerAuthDomain } from '../domains/auth/index.ts';
 import { Authenticate, SignOut } from '../domains/auth/auth.intents.ts';
 import { registerCatalogDomain } from '../domains/catalog/index.ts';

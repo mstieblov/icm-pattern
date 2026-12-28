@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test';
-import type { DomainOracle, DomainOutcome } from '../../icm/contracts.ts';
+import type { DomainOracle, DomainOutcome } from '../../core/contracts.ts';
 import type { PlaywrightDriverHandle } from '../../platform/driver.ts';
 import type { OrderReceipt, OrderRejectionCode } from './checkout.intents.ts';
 

@@ -1,4 +1,4 @@
-import { defineIntent, type DomainOutcome } from '../../icm/contracts.ts';
+import { defineIntent, type DomainOutcome } from '../../core/contracts.ts';
 
 export interface SubmitOrderInput {
   readonly cartId: string;

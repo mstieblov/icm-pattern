@@ -6,12 +6,12 @@ import type {
   IntentContract,
   RuntimeTraits,
   TransitionEvidence,
-} from '../icm/contracts.ts';
+} from '../core/contracts.ts';
 import {
   classifyProtocolExchange,
   HealVerifyLockCoordinator,
   IcmSession,
-} from '../icm/runtime.ts';
+} from '../core/runtime.ts';
 import { registerAmbientGuards } from '../platform/ambient.ts';
 import type { PlaywrightDriverHandle } from '../platform/driver.ts';
 import { createIcmRegistry } from './registry.ts';
