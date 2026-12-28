@@ -3,6 +3,7 @@ import type { IcmRegistry } from '../../icm/resolver.ts';
 import type { PlaywrightDriverHandle } from '../../platform/driver.ts';
 import { CheckoutPaymentFacet, readStructuredRejectionCode } from './checkout.facet.ts';
 import { SubmitOrder, type OrderRejectionCode } from './checkout.intents.ts';
+import { ExpressCheckoutFacet } from './express-checkout.facet.ts';
 
 const VALID_REJECTIONS = new Set<OrderRejectionCode>([
   'CARD_EXPIRED',
@@ -11,6 +12,7 @@ const VALID_REJECTIONS = new Set<OrderRejectionCode>([
 ]);
 
 export function registerCheckoutDomain(registry: IcmRegistry<PlaywrightDriverHandle>): void {
+  // Default web checkout flow
   registry.register({
     id: 'checkout:ui-web',
     intent: SubmitOrder,
@@ -18,7 +20,7 @@ export function registerCheckoutDomain(registry: IcmRegistry<PlaywrightDriverHan
     traits: { platform: 'web' },
     async execute(ctx, input) {
       await ctx.driver.page.goto('/checkout');
-      // Named mid-flow checkpoint: cross-cutting interceptors (2FA, consent, experiments) attach here
+      await ctx.checkpoint('shipping-options');
       await ctx.checkpoint('payment-compliance');
       const result = await CheckoutPaymentFacet.bind(ctx.driver.page).submitPayment(input.cardToken);
       if (result.kind === 'rejected') {
@@ -37,8 +39,26 @@ export function registerCheckoutDomain(registry: IcmRegistry<PlaywrightDriverHan
     },
   });
 
-  // Orthogonal mid-flow interceptor injected ONLY when `terms_v2` feature flag is active
-  // (Zero duplication of checkout:ui-web)
+  // Feature-flag strategy override: wins automatically when `express_checkout_v3` is active
+  // (flag weight 32 > platform weight 8) — zero changes to tests or default checkout!
+  registry.register({
+    id: 'checkout:ui-express-v3',
+    intent: SubmitOrder,
+    transport: 'ui',
+    traits: { platform: 'web', flags: ['express_checkout_v3'] },
+    async execute(ctx) {
+      await ctx.driver.page.goto('/checkout/express');
+      await ctx.checkpoint('shipping-options');
+      await ctx.checkpoint('payment-compliance');
+      const result = await ExpressCheckoutFacet.bind(ctx.driver.page).oneClickPay();
+      return okOutcome({
+        orderId: result.orderId,
+        totalFormatted: result.totalFormatted,
+      });
+    },
+  });
+
+  // Condition 1 (Feature Flag): adds mandatory consent checkbox without duplicating checkout flows
   registry.registerInterceptor({
     id: 'checkout:terms-v2-consent',
     intent: SubmitOrder,
@@ -47,6 +67,19 @@ export function registerCheckoutDomain(registry: IcmRegistry<PlaywrightDriverHan
     checkpoints: {
       'payment-compliance': async (ctx) => {
         await ctx.driver.page.getByTestId('terms-v2-consent-checkbox').check();
+      },
+    },
+  });
+
+  // Condition 2 (User Tier): auto-selects free priority shipping for VIP accounts
+  registry.registerInterceptor({
+    id: 'checkout:vip-priority-shipping',
+    intent: SubmitOrder,
+    transport: 'ui',
+    traits: { tier: 'vip' },
+    checkpoints: {
+      'shipping-options': async (ctx) => {
+        await ctx.driver.page.getByTestId('shipping-vip-priority-radio').check();
       },
     },
   });

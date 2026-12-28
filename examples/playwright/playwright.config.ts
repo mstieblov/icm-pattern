@@ -30,5 +30,17 @@ export default defineConfig({
         icmTraits: { platform: 'web', viewport: 'desktop', flags: ['terms_v2'] },
       },
     },
+    {
+      name: 'vip-express-checkout-v3',
+      use: {
+        ...devices['Desktop Chrome'],
+        icmTraits: {
+          platform: 'web',
+          viewport: 'desktop',
+          tier: 'vip',
+          flags: ['express_checkout_v3', 'terms_v2'],
+        },
+      },
+    },
   ],
 });
