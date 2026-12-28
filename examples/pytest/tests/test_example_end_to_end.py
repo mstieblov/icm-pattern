@@ -12,7 +12,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-sys.path.insert(0, str(ROOT.parents[1] / "reference" / "python"))
 
 from icm_core import IcmSession, RuntimeTraits, SemanticSlotContract, classify_protocol_exchange, diagnose_matrix
 from contracts import (

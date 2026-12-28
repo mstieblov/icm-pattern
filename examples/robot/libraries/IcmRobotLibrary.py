@@ -11,7 +11,6 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-sys.path.insert(0, str(ROOT.parents[1] / "reference" / "python"))
 
 from icm_core import IcmSession, RuntimeTraits
 from registry import INTENTS, create_registry, resolve_oracle
