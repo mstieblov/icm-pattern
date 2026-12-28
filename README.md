@@ -177,15 +177,15 @@ For the full trade-off analysis, complexity math, and edge-case hardening, see [
 | Stack | Role | Details |
 | :--- | :--- | :--- |
 | **Playwright** | Web driver & TS runner | [Playwright Blueprint](docs/03-playwright-integration.md) · [Domain-Sliced Example](examples/playwright/README.md) |
-| **Oxium** | Native mobile engine (Rust) | [Mobile Research](research/03-mobile-architecture-oxium-and-appium.md) · [Example](examples/oxium/README.md) |
+| **Oxium** | Native mobile engine (Rust) | [Mobile Guide](docs/06-mobile-oxium-and-appium.md) · [Example](examples/oxium/README.md) |
 | **`pytest`** | Python runner (Web + Mobile) | [Omnichannel Example](examples/pytest/README.md) |
-| **Selenium 4** | Web driver (BiDi / Classic) | [Selenium 4 Example](examples/selenium/README.md) · [Ecosystem Matrix](research/04-cross-framework-ecosystem-matrix.md) |
-| **Robot Framework** | Keyword ATDD runner | [Robot Example](examples/robot/README.md) · [Ecosystem Matrix](research/04-cross-framework-ecosystem-matrix.md) |
+| **Selenium 4** | Web driver (BiDi / Classic) | [Selenium 4 Example](examples/selenium/README.md) · [Framework Matrix](docs/07-cross-framework-matrix.md) |
+| **Robot Framework** | Keyword ATDD runner | [Robot Example](examples/robot/README.md) · [Framework Matrix](docs/07-cross-framework-matrix.md) |
 
 ## Repository Guide
 
-- **Specs (`docs/`):** [01 — Where `POM` Hits Its Ceiling](docs/01-why-pom-breaks.md) · [02 — Core `ICM` Architecture](docs/02-icm-core-architecture.md) · [03 — Playwright Integration](docs/03-playwright-integration.md) · [04 — Building Different Types of Tests](docs/04-testing-types-guide.md)
-- **Research (`research/`):** [01 — Formal Model & Complexity](research/01-formal-model-and-complexity.md) · [02 — UI-Only vs. Multi-Transport](research/02-ui-only-vs-multi-transport-analysis.md) · [03 — Oxium & Appium](research/03-mobile-architecture-oxium-and-appium.md) · [04 — Ecosystem Matrix](research/04-cross-framework-ecosystem-matrix.md)
+- **Research (`research/`):** [01 — Formal Model, Complexity & Soundness Proofs](research/01-formal-model-and-complexity.md)
+- **Docs (`docs/`):** [01 — Where `POM` Hits Its Ceiling](docs/01-why-pom-breaks.md) · [02 — Core `ICM` Architecture](docs/02-icm-core-architecture.md) · [03 — Playwright Integration](docs/03-playwright-integration.md) · [04 — Building Different Types of Tests](docs/04-testing-types-guide.md) · [05 — UI-Only vs. Multi-Transport](docs/05-ui-only-vs-multi-transport.md) · [06 — Mobile: Oxium & Appium](docs/06-mobile-oxium-and-appium.md) · [07 — Cross-Framework Matrix](docs/07-cross-framework-matrix.md)
 - **ADRs (`docs/adr/`):** [0001 Trait Specificity](docs/adr/0001-trait-specificity-over-inheritance.md) · [0002 Tiered JIT & Guardrails](docs/adr/0002-tiered-jit-and-anti-masking-guardrails.md) · [0003 Causal Oracles](docs/adr/0003-causal-envelopes-and-multi-signal-oracles.md) · [0004 Sync & Virtualization](docs/adr/0004-architectural-hardening-composition-sync-and-virtualization.md) · [0005 Outcomes & Saga Rollback](docs/adr/0005-outcomes-state-ledger-and-saga-compensation.md) · [0006 Patch AST Security](docs/adr/0006-patch-ast-security-and-heal-verify-lock.md) · [0007 Protocol Classifiers & Doctor](docs/adr/0007-protocol-classifiers-checkpoints-and-matrix-doctor.md)
 - **Examples (`examples/`):** [`playwright/`](examples/playwright/README.md) · [`pytest/`](examples/pytest/README.md) · [`oxium/`](examples/oxium/README.md) · [`selenium/`](examples/selenium/README.md) · [`robot/`](examples/robot/README.md)
 
