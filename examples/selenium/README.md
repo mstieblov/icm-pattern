@@ -1,19 +1,18 @@
-# Selenium 4 + `ICM` Example
+# Selenium 4 + `ICM` Example (Domain-Sliced WebDriver BiDi)
 
-Shows how `ICM` modernizes Selenium 4 suites without rewriting them onto another tool:
-
-- Replaces stateful `PageFactory` / `@FindBy` classes with lazy `SeleniumSlot` Facets.
-- Uses HTTP `setup()` + `add_cookie` / route `syncBarrier` to avoid slow UI setup steps.
-- Uses **WebDriver BiDi** (`network.responseCompleted` + `log.entryAdded`) for 3-plane Causal Oracles, degrading cleanly to surface-only verification on legacy W3C-only grids.
+Structured identically to [`examples/playwright/`](../playwright/README.md): one folder per domain, lazy `SeleniumSlot` facets replacing `PageFactory`/`@FindBy`, HTTP setup + cookie/route `syncBarrier`, and a `BiDiCausalEnvelope` (with W3C fallback).
 
 ```text
 examples/selenium/
-├── src/selenium_icm.py           # Lazy SeleniumSlot facets, BiDi envelope, domain bindings
-└── tests/test_selenium_icm.py    # Runnable zero-dependency verification suite
-```
-
-## Run
-
-```sh
-python3 -m unittest discover -s examples/selenium/tests -v
+├── src/
+│   ├── adapter/driver.py            # SeleniumSlot + BiDiCausalEnvelope
+│   ├── domains/
+│   │   ├── auth/register.py         # Authenticate Intent + HTTP/cookie syncBarrier
+│   │   ├── catalog/register.py      # AddToCart Intent + HTTP/route syncBarrier
+│   │   └── checkout/
+│   │       ├── facet.py             # SubmitOrder Intent + lazy CheckoutFacet
+│   │       └── register.py          # UI binding + 3-plane order_confirmed_oracle
+│   └── registry.py                  # Composition root
+└── tests/
+    └── test_selenium_icm.py         # Runnable zero-dependency suite
 ```

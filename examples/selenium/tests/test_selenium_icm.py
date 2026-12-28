@@ -8,14 +8,13 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT.parents[1] / "reference" / "python"))
 
-from icm_core import IcmRegistry, IcmSession, RuntimeTraits
-from selenium_icm import (
-    Authenticate,
-    BiDiCausalEnvelope,
-    PopulateCart,
-    SubmitOrder,
-    make_selenium_bindings,
-)
+from icm_core import IcmSession, RuntimeTraits
+from adapter.driver import BiDiCausalEnvelope
+from domains.auth.register import Authenticate, AuthenticateIn
+from domains.catalog.register import AddToCart, AddToCartIn
+from domains.checkout.facet import SubmitOrder, SubmitOrderIn
+from domains.checkout.register import order_confirmed_oracle
+from registry import create_registry
 
 
 class FakeElement:
@@ -56,37 +55,29 @@ class FakeSeleniumDriver:
         return self._elements[value]
 
 
-class TestSeleniumIcmAdapter(unittest.TestCase):
-    def test_selenium_bidi_causal_oracle_and_cookie_sync_barrier(self) -> None:
+class TestSeleniumIcmDomains(unittest.TestCase):
+    def test_domain_sliced_selenium_bidi_flow(self) -> None:
         driver = FakeSeleniumDriver()
-        registry = IcmRegistry[FakeSeleniumDriver]()
-        for b in make_selenium_bindings(
+        registry = create_registry(
             base_url="https://shop.example",
             api_login_fn=lambda email: f"tok-{email}",
             api_cart_fn=lambda sku: f"cart-{sku}",
-        ):
-            registry.register(b)
-
+        )
         session = IcmSession(registry, RuntimeTraits(platform="web", viewport="desktop"), driver)
-        session.setup(Authenticate, {"email": "qa@example.com"})
-        cart_id = session.setup(PopulateCart, {"sku": "SKU-7"})
+        session.setup(Authenticate, AuthenticateIn(email="qa@example.com"))
+        cart_id = session.setup(AddToCart, AddToCartIn(sku="SKU-7"))
 
-        bidi = BiDiCausalEnvelope(bidi_enabled=True, causal_requests=[], console_faults=[])
+        bidi = BiDiCausalEnvelope(bidi_enabled=True)
         bidi.record_network("POST", "https://shop.example/api/orders", 201, {"orderId": "SEL-9001"})
 
         ev = session.target(
             SubmitOrder,
-            {"cart_id": cart_id, "card_token": "tok_valid"},
+            SubmitOrderIn(cart_id=cart_id, card_token="tok_valid"),
             captured_traffic=tuple(bidi.causal_requests),
             console_faults=tuple(bidi.console_faults),
         )
+        session.verify(order_confirmed_oracle, ev)
 
-        def oracle(evidence: object) -> None:
-            assert ev.output.status == "ok"
-            assert ev.output.value == "SEL-9001"
-            assert len(ev.causal_requests) == 1 and ev.causal_requests[0].semantic_ok
-
-        session.verify(oracle, ev)
         self.assertEqual(driver.cookies[0]["value"], "tok-qa@example.com")
         self.assertIn("get:https://shop.example/checkout", driver.history)
 
