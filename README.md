@@ -12,6 +12,19 @@ Use the simplest pattern that fits your suite.
   <img src="assets/icm-architecture.jpg" alt="Intent Contract Model (ICM) Architecture Diagram" width="100%" />
 </p>
 
+## OOP Model: `ICM` vs. `POM`
+
+Both `POM` and `ICM` are **object-oriented**. The difference is *how* they apply OOP: `POM` leans on **class inheritance** around screens (`CheckoutPage extends BasePage`), while `ICM` leans on **composition, interfaces, and strategy objects** around domain actions.
+
+| OOP Concept | `POM` | `ICM` |
+| :--- | :--- | :--- |
+| **Primary unit** | Stateful `Page` class (selectors + flow + waits) | Small, stateless `Facet` + typed `Intent` contract |
+| **Handling variants** | Subclass trees (`extends BasePage`) or `if/else` | Strategy objects (`Binding`s) matched by context |
+| **Assertions** | Ad-hoc inside tests or `Page` methods | Reusable `Oracle` verifier objects |
+| **Coordination** | Implicit inside test scripts | `Session` / `Registry` coordinator objects |
+
+**No external package required:** `reference/` holds small zero-dependency kernels purely so the `examples/` folders don't duplicate boilerplate inside this repo. In your own project, you own those base interfaces directly inside your `adapter/` or `runtime/` layer—test authors only import `Intent`s, `Oracle`s, and the `icm` fixture.
+
 ## What a Test Looks Like
 
 Tests focus on **what the user does** and **what must be true**, without referencing selectors or page classes:
@@ -38,19 +51,6 @@ test('customer can complete checkout', async ({ icm }) => {
 - **3-Plane Oracles (`O`):** Postconditions verify rendered UI, causal REST/GraphQL mutations (including `HTTP 200` GraphQL errors), and console faults together—even in black-box UI-only mode.
 
 For the full trade-off analysis, complexity math, and edge-case hardening, see [`research/`](research/) and [`docs/adr/`](docs/adr/).
-
-## OOP Model: `ICM` vs. `POM`
-
-Both `POM` and `ICM` are **object-oriented**. The difference is *how* they apply OOP: `POM` leans on **class inheritance** around screens (`CheckoutPage extends BasePage`), while `ICM` leans on **composition, interfaces, and strategy objects** around domain actions.
-
-| OOP Concept | `POM` | `ICM` |
-| :--- | :--- | :--- |
-| **Primary unit** | Stateful `Page` class (selectors + flow + waits) | Small, stateless `Facet` + typed `Intent` contract |
-| **Handling variants** | Subclass trees (`extends BasePage`) or `if/else` | Strategy objects (`Binding`s) matched by context |
-| **Assertions** | Ad-hoc inside tests or `Page` methods | Reusable `Oracle` verifier objects |
-| **Coordination** | Implicit inside test scripts | `Session` / `Registry` coordinator objects |
-
-**No external package required:** `reference/` holds small zero-dependency kernels purely so the `examples/` folders don't duplicate boilerplate inside this repo. In your own project, you own those base interfaces directly inside your `adapter/` or `runtime/` layer—test authors only import `Intent`s, `Oracle`s, and the `icm` fixture.
 
 ## Stack Compatibility
 
