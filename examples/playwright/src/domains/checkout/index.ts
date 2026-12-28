@@ -1,5 +1,5 @@
-import { okOutcome, rejectedOutcome } from '../../../../../reference/ts/contracts.ts';
-import type { IcmRegistry } from '../../../../../reference/ts/resolver.ts';
+import { okOutcome, rejectedOutcome } from '../../icm/contracts.ts';
+import type { IcmRegistry } from '../../icm/resolver.ts';
 import type { PlaywrightDriverHandle } from '../../platform/driver.ts';
 import { CheckoutPaymentFacet, readStructuredRejectionCode } from './checkout.facet.ts';
 import { SubmitOrder, type OrderRejectionCode } from './checkout.intents.ts';

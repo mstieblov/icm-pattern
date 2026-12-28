@@ -1,6 +1,6 @@
 import type { FullConfig } from '@playwright/test';
-import type { RuntimeTraits } from '../../../../reference/ts/contracts.ts';
-import { diagnoseMatrix } from '../../../../reference/ts/doctor.ts';
+import type { RuntimeTraits } from '../icm/contracts.ts';
+import { diagnoseMatrix } from '../icm/doctor.ts';
 import { createIcmRegistry, requiredUiIntents } from './registry.ts';
 
 /**

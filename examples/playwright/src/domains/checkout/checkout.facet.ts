@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { defineFacet, slot } from '../../../../../reference/ts/playwright-facet.ts';
+import { defineFacet, slot } from '../../icm/playwright-facet.ts';
 
 export const CheckoutPaymentFacet = defineFacet({
   name: 'CheckoutPaymentFacet',

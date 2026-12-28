@@ -1,4 +1,4 @@
-import { defineIntent } from '../../../../../reference/ts/contracts.ts';
+import { defineIntent } from '../../icm/contracts.ts';
 
 export interface SearchProductInput {
   readonly query: string;

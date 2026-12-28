@@ -1,4 +1,4 @@
-import { projectIntentsToMcpTools } from '../../../../reference/ts/doctor.ts';
+import { projectIntentsToMcpTools } from '../icm/doctor.ts';
 import { allIntents } from './registry.ts';
 
 /**
