@@ -1,0 +1,30 @@
+cff-version: 1.2.0
+title: "Intent Contract Model (ICM)"
+message: "If you reference the Intent Contract Model (ICM) design pattern or research in your work, please cite it using the metadata below."
+type: software
+version: "0.1.0"
+date-released: "2026-12-28"
+license: MIT
+authors:
+  - family-names: Stieblov
+    given-names: Mykhailo
+    alias: mstieblov
+repository-code: "https://github.com/mstieblov/icm-pattern"
+url: "https://github.com/mstieblov/icm-pattern"
+abstract: >-
+  An architectural design pattern for large-scale and agentic test automation
+  built around four decoupled primitives: Intent Contracts, Context-Resolved
+  Adapters, Tiered JIT Execution with anti-bug-masking guardrails, and
+  multi-signal Causal Oracles.
+keywords:
+  - test-automation
+  - design-pattern
+  - software-architecture
+  - playwright
+  - pytest
+  - selenium
+  - appium
+  - robot-framework
+  - oxium
+  - ai-agents
+  - mcp
