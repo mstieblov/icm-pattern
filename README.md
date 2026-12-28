@@ -24,7 +24,7 @@ Both `POM` and `ICM` are **object-oriented**. The difference is *how* they apply
 | **Single Responsibility** | A `Page` class changes when selectors, layout, flows, or assertions change | Each piece has one reason to change: `Intent` (contract), `Facet` (UI controls), `Binding` (how to run), `Oracle` (how to verify) |
 | **Open-Closed Principle** | Adding a new variant or experiment often means editing existing `Page` classes | Add a new `Binding` or checkpoint interceptor without editing existing tests or flows |
 
-**No external package required:** `reference/` holds small zero-dependency kernels purely so the `examples/` folders don't duplicate boilerplate inside this repo. In your own project, you own those base interfaces directly inside your `adapter/` or `runtime/` layer—test authors only import `Intent`s, `Oracle`s, and the `icm` fixture.
+**No external package required:** Each example under `examples/` is completely self-contained and owns its own small base interfaces inside `src/`—test authors only import `Intent`s, `Oracle`s, and the test fixture.
 
 ## Side-by-Side: Inheritance (`POM`) vs. Strategy Composition (`ICM`)
 
@@ -184,7 +184,6 @@ For the full trade-off analysis, complexity math, and edge-case hardening, see [
 - **Research (`research/`):** [01 — Formal Model & Complexity](research/01-formal-model-and-complexity.md) · [02 — UI-Only vs. Multi-Transport](research/02-ui-only-vs-multi-transport-analysis.md) · [03 — Oxium & Appium](research/03-mobile-architecture-oxium-and-appium.md) · [04 — Ecosystem Matrix](research/04-cross-framework-ecosystem-matrix.md)
 - **ADRs (`docs/adr/`):** [0001 Trait Specificity](docs/adr/0001-trait-specificity-over-inheritance.md) · [0002 Tiered JIT & Guardrails](docs/adr/0002-tiered-jit-and-anti-masking-guardrails.md) · [0003 Causal Oracles](docs/adr/0003-causal-envelopes-and-multi-signal-oracles.md) · [0004 Sync & Virtualization](docs/adr/0004-architectural-hardening-composition-sync-and-virtualization.md) · [0005 Outcomes & Saga Rollback](docs/adr/0005-outcomes-state-ledger-and-saga-compensation.md) · [0006 Patch AST Security](docs/adr/0006-patch-ast-security-and-heal-verify-lock.md) · [0007 Protocol Classifiers & Doctor](docs/adr/0007-protocol-classifiers-checkpoints-and-matrix-doctor.md)
 - **Examples (`examples/`):** [`playwright/`](examples/playwright/README.md) · [`pytest/`](examples/pytest/README.md) · [`oxium/`](examples/oxium/README.md) · [`selenium/`](examples/selenium/README.md) · [`robot/`](examples/robot/README.md)
-- **Zero-Dependency Reference Kernels (`reference/`):** [TypeScript](reference/ts/) · [Python](reference/python/)
 
 ## License
 
