@@ -44,16 +44,17 @@ For the full trade-off analysis, complexity math, and edge-case hardening, see [
 | Stack | Role | Details |
 | :--- | :--- | :--- |
 | **Playwright** | Web driver & TS runner | [Playwright Blueprint](docs/03-playwright-integration.md) · [Domain-Sliced Example](examples/playwright/README.md) |
-| **Oxium** | Native mobile engine (Rust) | [Mobile Research (Oxium & Appium)](research/03-mobile-architecture-oxium-and-appium.md) |
+| **Oxium** | Native mobile engine (Rust) | [Mobile Research](research/03-mobile-architecture-oxium-and-appium.md) · [Example](examples/oxium/README.md) |
 | **`pytest`** | Python runner (Web + Mobile) | [Omnichannel Example](examples/pytest/README.md) |
-| **Selenium 4 / Appium / Robot** | Web, mobile & keyword stacks | [Cross-Framework Matrix](research/04-cross-framework-ecosystem-matrix.md) |
+| **Selenium 4** | Web driver (BiDi / Classic) | [Selenium 4 Example](examples/selenium/README.md) · [Ecosystem Matrix](research/04-cross-framework-ecosystem-matrix.md) |
+| **Robot Framework** | Keyword ATDD runner | [Robot Example](examples/robot/README.md) · [Ecosystem Matrix](research/04-cross-framework-ecosystem-matrix.md) |
 
 ## Repository Guide
 
 - **Specs (`docs/`):** [01 — Where `POM` Hits Its Ceiling](docs/01-why-pom-breaks.md) · [02 — Core `ICM` Architecture](docs/02-icm-core-architecture.md) · [03 — Playwright Integration](docs/03-playwright-integration.md)
 - **Research (`research/`):** [01 — Formal Model & Complexity](research/01-formal-model-and-complexity.md) · [02 — UI-Only vs. Multi-Transport](research/02-ui-only-vs-multi-transport-analysis.md) · [03 — Oxium & Appium](research/03-mobile-architecture-oxium-and-appium.md) · [04 — Ecosystem Matrix](research/04-cross-framework-ecosystem-matrix.md)
 - **ADRs (`docs/adr/`):** [0001 Trait Specificity](docs/adr/0001-trait-specificity-over-inheritance.md) · [0002 Tiered JIT & Guardrails](docs/adr/0002-tiered-jit-and-anti-masking-guardrails.md) · [0003 Causal Oracles](docs/adr/0003-causal-envelopes-and-multi-signal-oracles.md) · [0004 Sync & Virtualization](docs/adr/0004-architectural-hardening-composition-sync-and-virtualization.md) · [0005 Outcomes & Saga Rollback](docs/adr/0005-outcomes-state-ledger-and-saga-compensation.md) · [0006 Patch AST Security](docs/adr/0006-patch-ast-security-and-heal-verify-lock.md) · [0007 Protocol Classifiers & Doctor](docs/adr/0007-protocol-classifiers-checkpoints-and-matrix-doctor.md)
-- **Examples (`examples/`):** [`playwright/`](examples/playwright/README.md) · [`pytest/`](examples/pytest/README.md)
+- **Examples (`examples/`):** [`playwright/`](examples/playwright/README.md) · [`pytest/`](examples/pytest/README.md) · [`oxium/`](examples/oxium/README.md) · [`selenium/`](examples/selenium/README.md) · [`robot/`](examples/robot/README.md)
 - **Zero-Dependency Reference Kernels (`reference/`):** [TypeScript](reference/ts/) · [Python](reference/python/)
 
 ## Run Reference Checks
@@ -63,6 +64,9 @@ node --test reference/ts/resolver.test.ts reference/ts/hardening.test.ts
 node examples/playwright/src/runtime/icm-mcp.server.ts
 PYTHONPATH=reference/python python3 -m unittest discover -s reference/python -v
 python3 -m unittest discover -s examples/pytest/tests -v
+python3 -m unittest discover -s examples/oxium/tests -v
+python3 -m unittest discover -s examples/selenium/tests -v
+python3 -m unittest discover -s examples/robot/tests -v
 ```
 
 ## License
