@@ -1,0 +1,224 @@
+{
+  "schemaVersion": 1,
+  "spec": "ICM Conformance Suite v1 (ADR-0008)",
+  "notes": "Language-agnostic JSON test fixtures so independent TS, Python, Kotlin, or Rust implementations stay aligned without a shared package dependency.",
+  "traitResolution": [
+    {
+      "id": "tr-01-strict-subset-dominance",
+      "description": "More specific predicate strictly subsuming a fallback wins deterministically.",
+      "posture": "TARGET",
+      "allowedTransports": ["ui"],
+      "cell": { "brand": "B", "locale": "de-DE", "platform": "web", "flags": ["terms_v2"] },
+      "bindings": [
+        { "id": "default", "transport": "ui", "traits": {} },
+        { "id": "brand-b", "transport": "ui", "traits": { "brand": "B" } },
+        { "id": "brand-b-de", "transport": "ui", "traits": { "brand": "B", "locale": "de-DE" } }
+      ],
+      "expectedWinner": "brand-b-de"
+    },
+    {
+      "id": "tr-02-incomparable-overlap-is-error",
+      "description": "Two overlapping predicates where neither strictly subsumes the other must fail with AmbiguityError.",
+      "posture": "TARGET",
+      "allowedTransports": ["ui"],
+      "cell": { "brand": "B", "locale": "de-DE", "platform": "web", "flags": ["v3"] },
+      "bindings": [
+        { "id": "brand-b-de", "transport": "ui", "traits": { "brand": "B", "locale": "de-DE" } },
+        { "id": "brand-b-v3", "transport": "ui", "traits": { "brand": "B", "flags": ["v3"] } }
+      ],
+      "expectedError": "AmbiguityError"
+    },
+    {
+      "id": "tr-03-combined-predicate-resolves-ambiguity",
+      "description": "Adding an explicit combined predicate resolves an incomparable overlap cleanly.",
+      "posture": "TARGET",
+      "allowedTransports": ["ui"],
+      "cell": { "brand": "B", "locale": "de-DE", "platform": "web", "flags": ["v3"] },
+      "bindings": [
+        { "id": "brand-b-de", "transport": "ui", "traits": { "brand": "B", "locale": "de-DE" } },
+        { "id": "brand-b-v3", "transport": "ui", "traits": { "brand": "B", "flags": ["v3"] } },
+        {
+          "id": "brand-b-de-v3",
+          "transport": "ui",
+          "traits": { "brand": "B", "locale": "de-DE", "flags": ["v3"] }
+        }
+      ],
+      "expectedWinner": "brand-b-de-v3"
+    },
+    {
+      "id": "tr-04-transport-isolation",
+      "description": "API setup binding must never collide with UI target binding on the same coordinates.",
+      "posture": "TARGET",
+      "allowedTransports": ["ui"],
+      "cell": { "brand": "B", "platform": "web" },
+      "bindings": [
+        { "id": "api-setup", "transport": "api", "traits": { "brand": "B" } },
+        { "id": "ui-target", "transport": "ui", "traits": { "brand": "B" } }
+      ],
+      "expectedWinner": "ui-target"
+    }
+  ],
+  "interceptors": [
+    {
+      "id": "ic-01-canonical-order",
+      "description": "Multiple interceptors on the same checkpoint compose in order: strict specificity -> order -> id.",
+      "cell": { "brand": "B", "locale": "de-DE", "flags": ["terms_v2"] },
+      "checkpoint": "payment-compliance",
+      "registered": [
+        { "id": "z-locale", "traits": { "locale": "de-DE" }, "order": 10 },
+        { "id": "a-locale", "traits": { "locale": "de-DE" }, "order": 10 },
+        { "id": "b-base", "traits": {}, "order": 50 },
+        { "id": "c-flag", "traits": { "flags": ["terms_v2"] }, "order": 5 }
+      ],
+      "expectedExecutionOrder": ["b-base", "c-flag", "a-locale", "z-locale"]
+    },
+    {
+      "id": "ic-02-unknown-checkpoint-rejected",
+      "description": "Registering an interceptor against an undeclared checkpoint fails static validation.",
+      "declaredCheckpoints": ["shipping-options", "payment-compliance"],
+      "interceptorCheckpoint": "payemnt-compliance",
+      "expectedError": "UnknownCheckpointError"
+    },
+    {
+      "id": "ic-03-immutable-payload",
+      "description": "Checkpoints receive immutable input/output views; rewriting payload requires a dedicated Binding.",
+      "mutatesInputOrOutput": true,
+      "expectedError": "InterceptorMutationError"
+    }
+  ],
+  "protocolClassification": [
+    {
+      "id": "pc-01-rest-201",
+      "method": "POST",
+      "url": "https://api.example/v1/orders",
+      "status": 201,
+      "responseBody": { "orderId": "ORD-1" },
+      "expectedSemanticOk": true
+    },
+    {
+      "id": "pc-02-graphql-200-with-errors",
+      "method": "POST",
+      "url": "https://api.example/graphql",
+      "status": 200,
+      "requestBody": { "operationName": "PlaceOrder" },
+      "responseBody": {
+        "data": null,
+        "errors": [{ "message": "Tax failed", "extensions": { "code": "TAX_TIMEOUT" } }]
+      },
+      "expectedSemanticOk": false,
+      "expectedErrorCode": "TAX_TIMEOUT"
+    },
+    {
+      "id": "pc-03-graphql-200-partial-success",
+      "method": "POST",
+      "url": "https://api.example/graphql",
+      "status": 200,
+      "responseBody": { "data": { "cart": { "id": "c1" } }, "errors": [{ "message": "Coupon expired" }] },
+      "expectedSemanticOk": false,
+      "expectedErrorCode": "Coupon expired"
+    },
+    {
+      "id": "pc-04-graphql-200-empty-errors-array",
+      "method": "POST",
+      "url": "https://api.example/graphql",
+      "status": 200,
+      "responseBody": { "data": { "ok": true }, "errors": [] },
+      "expectedSemanticOk": true
+    },
+    {
+      "id": "pc-05-non-json-200",
+      "method": "POST",
+      "url": "https://api.example/v1/ping",
+      "status": 200,
+      "responseBody": "OK",
+      "expectedSemanticOk": true
+    },
+    {
+      "id": "pc-06-analytics-noise-filtered",
+      "method": "POST",
+      "url": "https://api.example/analytics/event",
+      "status": 200,
+      "expectedIgnored": true
+    }
+  ],
+  "stateIntegrityAndCleanup": [
+    {
+      "id": "si-01-pre-boundary-cleanup-on-partial-failure",
+      "description": "Cleanup registered before a failing step still executes in LIFO order and must be idempotent.",
+      "steps": [
+        { "action": "registerCleanup", "label": "delete-cart" },
+        { "action": "execute", "outcome": "throw:syncBarrierTimeout" }
+      ],
+      "expectedLedgerStatus": "TAINTED",
+      "expectedDownstreamCallResult": "TaintedStateLedgerError",
+      "expectedTeardownOrder": ["delete-cart"]
+    },
+    {
+      "id": "si-02-expected-rejection-does-not-taint",
+      "description": "An expected domain rejection via targetExpectRejection leaves StateLedger untainted.",
+      "steps": [
+        { "action": "targetExpectRejection", "outcome": "rejected:CARD_EXPIRED" }
+      ],
+      "expectedLedgerStatus": "CLEAN",
+      "expectedStateNotAdded": ["OrderConfirmed"]
+    }
+  ],
+  "patchAstSecurity": [
+    {
+      "id": "pa-01-valid-role-ast",
+      "patch": {
+        "schemaVersion": 1,
+        "locator": { "strategy": "role", "value": "button", "name": "Pay now", "exact": true }
+      },
+      "expectedValid": true
+    },
+    {
+      "id": "pa-02-reject-code-injection",
+      "patch": {
+        "schemaVersion": 1,
+        "locator": { "strategy": "testId", "value": "btn\"); eval(\"alert(1)" }
+      },
+      "expectedValid": false,
+      "expectedError": "PatchSecurityError"
+    },
+    {
+      "id": "pa-03-reject-disallowed-strategy",
+      "patch": {
+        "schemaVersion": 1,
+        "locator": { "strategy": "xpath", "value": "//button[1]" }
+      },
+      "expectedValid": false,
+      "expectedError": "PatchSecurityError"
+    },
+    {
+      "id": "pa-04-reject-control-chars",
+      "patch": {
+        "schemaVersion": 1,
+        "locator": { "strategy": "id", "value": "pay\nbtn" }
+      },
+      "expectedValid": false,
+      "expectedError": "PatchSecurityError"
+    }
+  ],
+  "healVerifyLock": [
+    {
+      "id": "hvl-01-reject-vacuous-oracle",
+      "oraclePassed": true,
+      "causalDeltaObserved": false,
+      "expectedPatchPromoted": false
+    },
+    {
+      "id": "hvl-02-promote-as-pr-proposal-on-delta",
+      "oraclePassed": true,
+      "causalDeltaObserved": true,
+      "expectedPatchPromoted": true,
+      "expectedDeliveryMode": "PR_PROPOSAL_FOR_HUMAN_REVIEW"
+    },
+    {
+      "id": "hvl-03-rollback-on-oracle-failure",
+      "oraclePassed": false,
+      "causalDeltaObserved": true,
+      "expectedPatchPromoted": false
+    }
+  ]
+}
