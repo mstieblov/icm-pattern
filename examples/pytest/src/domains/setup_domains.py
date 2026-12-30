@@ -29,8 +29,8 @@ PAY_CTA_SLOT = SemanticSlotContract(
 
 
 def register_auth_and_cart_domains(registry: IcmRegistry[AppDriverLike]) -> None:
-    def api_login(ctx: BindingContext[AppDriverLike], inp: AuthIn) -> AuthOut:
-        return AuthOut(user_id=inp.email, token=f"tok-{ctx.shard_namespace}")
+    def api_login(runtime: BindingContext[AppDriverLike], inp: AuthIn) -> AuthOut:
+        return AuthOut(user_id=inp.email, token=f"tok-{runtime.shard_namespace}")
 
     registry.register(
         IntentBinding(
@@ -39,15 +39,15 @@ def register_auth_and_cart_domains(registry: IcmRegistry[AppDriverLike]) -> None
             transport="api",
             traits=TraitPredicate(),
             execute_fn=api_login,
-            sync_barrier_fn=lambda ctx, out: ctx.driver.open_deep_link(
+            sync_barrier_fn=lambda runtime, out: runtime.driver.open_deep_link(
                 f"myapp://auth?token={out.token}"
             ),
-            compensate_fn=lambda ctx, _out: ctx.driver.open_deep_link("myapp://logout"),
+            compensate_fn=lambda runtime, _out: runtime.driver.open_deep_link("myapp://logout"),
         )
     )
 
-    def api_add_cart(ctx: BindingContext[AppDriverLike], inp: AddToCartIn) -> AddToCartOut:
-        return AddToCartOut(cart_id=f"{ctx.shard_namespace}-{inp.sku}", total_items=inp.qty)
+    def api_add_cart(runtime: BindingContext[AppDriverLike], inp: AddToCartIn) -> AddToCartOut:
+        return AddToCartOut(cart_id=f"{runtime.shard_namespace}-{inp.sku}", total_items=inp.qty)
 
     registry.register(
         IntentBinding(
@@ -56,7 +56,7 @@ def register_auth_and_cart_domains(registry: IcmRegistry[AppDriverLike]) -> None
             transport="api",
             traits=TraitPredicate(),
             execute_fn=api_add_cart,
-            sync_barrier_fn=lambda ctx, out: ctx.driver.open_deep_link(
+            sync_barrier_fn=lambda runtime, out: runtime.driver.open_deep_link(
                 f"myapp://checkout?cart={out.cart_id}"
             ),
         )

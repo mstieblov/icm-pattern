@@ -26,10 +26,10 @@ def register_auth_domain(registry: IcmRegistry[dict[str, Any]]) -> None:
             intent=Authenticate,
             transport="api",
             traits=TraitPredicate(),
-            execute_fn=lambda ctx, inp: AuthOut(
-                user_id=inp["email"], token=f"tok-{ctx.shard_namespace}"
+            execute_fn=lambda runtime, inp: AuthOut(
+                user_id=inp["email"], token=f"tok-{runtime.shard_namespace}"
             ),
-            sync_barrier_fn=lambda ctx, out: ctx.driver.setdefault("cookies", []).append(out.token),
-            compensate_fn=lambda ctx, _out: ctx.driver.setdefault("events", []).append("logout"),
+            sync_barrier_fn=lambda runtime, out: runtime.driver.setdefault("cookies", []).append(out.token),
+            compensate_fn=lambda runtime, _out: runtime.driver.setdefault("events", []).append("logout"),
         )
     )

@@ -12,26 +12,26 @@ export function registerAuthDomain(registry: IcmRegistry<PlaywrightDriverHandle>
     intent: Authenticate,
     transport: 'api',
     traits: {},
-    async execute(ctx, input) {
-      const resp = await ctx.driver.request.post('/api/auth/login', { data: input });
+    async execute({ driver: { request } }, input) {
+      const resp = await request.post('/api/auth/login', { data: input });
       if (!resp.ok()) {
         throw new Error(`API Authenticate failed: HTTP ${resp.status()}`);
       }
       return (await resp.json()) as { userId: string; token: string };
     },
-    async syncBarrier(ctx, output) {
-      await ctx.driver.page.context().addCookies([
+    async syncBarrier({ driver: { page, baseURL } }, output) {
+      await page.context().addCookies([
         {
           name: 'session',
           value: output.token,
-          url: ctx.driver.baseURL,
+          url: baseURL,
           httpOnly: true,
           sameSite: 'Lax',
         },
       ]);
     },
-    async compensate(ctx) {
-      await ctx.driver.request.post('/api/auth/logout');
+    async compensate({ driver: { request } }) {
+      await request.post('/api/auth/logout');
     },
   });
 
@@ -40,9 +40,9 @@ export function registerAuthDomain(registry: IcmRegistry<PlaywrightDriverHandle>
     intent: Authenticate,
     transport: 'ui',
     traits: { platform: 'web' },
-    async execute(ctx, input) {
-      await ctx.driver.page.goto('/login');
-      const userId = await LoginFacet.bind(ctx.driver.page).signIn(input.email, input.password);
+    async execute({ driver: { page } }, input) {
+      await page.goto('/login');
+      const userId = await LoginFacet.bind(page).signIn(input.email, input.password);
       return { userId, token: 'ui-session' };
     },
   });
@@ -52,8 +52,8 @@ export function registerAuthDomain(registry: IcmRegistry<PlaywrightDriverHandle>
     intent: SignOut,
     transport: 'api',
     traits: {},
-    async execute(ctx) {
-      await ctx.driver.request.post('/api/auth/logout');
+    async execute({ driver: { request } }) {
+      await request.post('/api/auth/logout');
       return { signedOut: true };
     },
   });

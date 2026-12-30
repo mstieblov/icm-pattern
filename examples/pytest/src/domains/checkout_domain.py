@@ -23,28 +23,28 @@ from domains.setup_domains import AppDriverLike, PAY_CTA_SLOT
 
 def register_checkout_and_backoffice_domains(registry: IcmRegistry[AppDriverLike]) -> None:
     def submit_android(
-        ctx: BindingContext[AppDriverLike], inp: SubmitOrderIn
+        runtime: BindingContext[AppDriverLike], inp: SubmitOrderIn
     ) -> DomainOutcome[OrderReceipt, str]:
-        ctx.checkpoint("payment-compliance")
-        ctx.driver.tap_slot("checkout_pay_btn", PAY_CTA_SLOT)
+        runtime.checkpoint("payment-compliance")
+        runtime.driver.tap_slot("checkout_pay_btn", PAY_CTA_SLOT)
         if inp.card_token == "tok_expired":
             return rejected_outcome("CARD_EXPIRED", "Card expired")
         return ok_outcome(OrderReceipt(order_id=f"AND-{inp.cart_id}", total="$99.00"))
 
     def submit_ios(
-        ctx: BindingContext[AppDriverLike], inp: SubmitOrderIn
+        runtime: BindingContext[AppDriverLike], inp: SubmitOrderIn
     ) -> DomainOutcome[OrderReceipt, str]:
-        ctx.checkpoint("payment-compliance")
-        ctx.driver.tap_slot("apple_pay_confirm", PAY_CTA_SLOT)
+        runtime.checkpoint("payment-compliance")
+        runtime.driver.tap_slot("apple_pay_confirm", PAY_CTA_SLOT)
         if inp.card_token == "tok_expired":
             return rejected_outcome("CARD_EXPIRED", "Card expired")
         return ok_outcome(OrderReceipt(order_id=f"IOS-{inp.cart_id}", total="$99.00"))
 
     def submit_web(
-        ctx: BindingContext[AppDriverLike], inp: SubmitOrderIn
+        runtime: BindingContext[AppDriverLike], inp: SubmitOrderIn
     ) -> DomainOutcome[OrderReceipt, str]:
-        ctx.checkpoint("payment-compliance")
-        ctx.driver.tap_slot("checkout-submit-btn", PAY_CTA_SLOT)
+        runtime.checkpoint("payment-compliance")
+        runtime.driver.tap_slot("checkout-submit-btn", PAY_CTA_SLOT)
         if inp.card_token == "tok_expired":
             return rejected_outcome("CARD_EXPIRED", "Card expired")
         return ok_outcome(OrderReceipt(order_id=f"WEB-{inp.cart_id}", total="$99.00"))
@@ -85,7 +85,7 @@ def register_checkout_and_backoffice_domains(registry: IcmRegistry[AppDriverLike
             transport="ui",
             traits=TraitPredicate(flags=frozenset({"terms_v2"})),
             checkpoints={
-                "payment-compliance": lambda ctx, _inp: ctx.driver.tap_slot(
+                "payment-compliance": lambda runtime, _inp: runtime.driver.tap_slot(
                     "terms_v2_consent", PAY_CTA_SLOT
                 )
             },
@@ -99,8 +99,8 @@ def register_checkout_and_backoffice_domains(registry: IcmRegistry[AppDriverLike
             intent=ApproveFlaggedOrder,
             transport="ui",
             traits=TraitPredicate(platform="web"),
-            execute_fn=lambda ctx, inp: (
-                ctx.driver.tap_slot("approve-order-btn", PAY_CTA_SLOT),
+            execute_fn=lambda runtime, inp: (
+                runtime.driver.tap_slot("approve-order-btn", PAY_CTA_SLOT),
                 ApproveFlaggedOrderOut(order_id=inp.order_id, approved=True),
             )[1],
         )

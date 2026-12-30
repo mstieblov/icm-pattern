@@ -18,13 +18,13 @@ export function registerCheckoutDomain(registry: IcmRegistry<PlaywrightDriverHan
     intent: SubmitOrder,
     transport: 'ui',
     traits: { platform: 'web' },
-    async execute(ctx, input) {
-      await ctx.driver.page.goto('/checkout');
-      await ctx.checkpoint('shipping-options');
-      await ctx.checkpoint('payment-compliance');
-      const result = await CheckoutPaymentFacet.bind(ctx.driver.page).submitPayment(input.cardToken);
+    async execute({ driver: { page }, checkpoint }, input) {
+      await page.goto('/checkout');
+      await checkpoint('shipping-options');
+      await checkpoint('payment-compliance');
+      const result = await CheckoutPaymentFacet.bind(page).submitPayment(input.cardToken);
       if (result.kind === 'rejected') {
-        const rawCode = await readStructuredRejectionCode(ctx.driver.page);
+        const rawCode = await readStructuredRejectionCode(page);
         if (!rawCode || !VALID_REJECTIONS.has(rawCode as OrderRejectionCode)) {
           throw new Error(
             `Checkout alert missing valid data-error-code attribute (got: ${String(rawCode)})`,
@@ -46,11 +46,11 @@ export function registerCheckoutDomain(registry: IcmRegistry<PlaywrightDriverHan
     intent: SubmitOrder,
     transport: 'ui',
     traits: { platform: 'web', flags: ['express_checkout_v3'] },
-    async execute(ctx) {
-      await ctx.driver.page.goto('/checkout/express');
-      await ctx.checkpoint('shipping-options');
-      await ctx.checkpoint('payment-compliance');
-      const result = await ExpressCheckoutFacet.bind(ctx.driver.page).oneClickPay();
+    async execute({ driver: { page }, checkpoint }) {
+      await page.goto('/checkout/express');
+      await checkpoint('shipping-options');
+      await checkpoint('payment-compliance');
+      const result = await ExpressCheckoutFacet.bind(page).oneClickPay();
       return okOutcome({
         orderId: result.orderId,
         totalFormatted: result.totalFormatted,
@@ -65,8 +65,8 @@ export function registerCheckoutDomain(registry: IcmRegistry<PlaywrightDriverHan
     transport: 'ui',
     traits: { flags: ['terms_v2'] },
     checkpoints: {
-      'payment-compliance': async (ctx) => {
-        await ctx.driver.page.getByTestId('terms-v2-consent-checkbox').check();
+      'payment-compliance': async ({ driver: { page } }) => {
+        await page.getByTestId('terms-v2-consent-checkbox').check();
       },
     },
   });
@@ -78,8 +78,8 @@ export function registerCheckoutDomain(registry: IcmRegistry<PlaywrightDriverHan
     transport: 'ui',
     traits: { tier: 'vip' },
     checkpoints: {
-      'shipping-options': async (ctx) => {
-        await ctx.driver.page.getByTestId('shipping-vip-priority-radio').check();
+      'shipping-options': async ({ driver: { page } }) => {
+        await page.getByTestId('shipping-vip-priority-radio').check();
       },
     },
   });

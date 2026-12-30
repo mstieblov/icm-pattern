@@ -58,13 +58,13 @@ class TestOmnichannelExample(unittest.TestCase):
         buyer_driver = RecordingDriver("oxium-android")
         admin_driver = RecordingDriver("playwright-web")
 
-        buyer_icm = IcmSession(
+        buyer = IcmSession(
             registry,
             RuntimeTraits(platform="android", viewport="mobile", flags=frozenset({"terms_v2"})),
             buyer_driver,
             shard_namespace="gw2",
         )
-        admin_icm = IcmSession(
+        admin = IcmSession(
             registry,
             RuntimeTraits(platform="web", viewport="desktop"),
             admin_driver,
@@ -72,8 +72,8 @@ class TestOmnichannelExample(unittest.TestCase):
         )
 
         # Mobile buyer SETUP via fast API + deep-link syncBarrier
-        buyer_icm.setup(Authenticate, AuthIn(email="buyer@example.com", password="secret"))
-        cart = buyer_icm.setup(AddToCart, AddToCartIn(sku="SHOE-42", qty=1))
+        buyer.setup(Authenticate, AuthIn(email="buyer@example.com", password="secret"))
+        cart = buyer.setup(AddToCart, AddToCartIn(sku="SHOE-42", qty=1))
 
         # Mobile buyer TARGET executes Android binding + terms_v2 checkpoint interceptor
         gql_record = classify_protocol_exchange(
@@ -84,27 +84,27 @@ class TestOmnichannelExample(unittest.TestCase):
             response_body={"data": {"orderId": "AND-gw2-SHOE-42"}},
         )
         assert gql_record is not None
-        order_ev = buyer_icm.target(
+        order_ev = buyer.target(
             SubmitOrder,
             SubmitOrderIn(cart_id=cart.cart_id, card_token="tok_valid"),
             captured_traffic=(gql_record,),
         )
-        buyer_icm.verify(lambda ev: self.assertEqual(ev.output.status, "ok"), order_ev)
+        buyer.verify(lambda ev: self.assertEqual(ev.output.status, "ok"), order_ev)
         self.assertEqual(order_ev.checkpoints_visited, ("payment-compliance",))
 
         assert order_ev.output.value is not None
         # Web admin approves the exact mobile order ID
-        approval_ev = admin_icm.target(
+        approval_ev = admin.target(
             ApproveFlaggedOrder,
             ApproveFlaggedOrderIn(order_id=order_ev.output.value.order_id),
         )
-        admin_icm.verify(lambda ev: self.assertTrue(ev.output.approved), approval_ev)
+        admin.verify(lambda ev: self.assertTrue(ev.output.approved), approval_ev)
 
         # Verify syncBarriers, checkpoint interceptor, and LIFO teardown fired cleanly
         self.assertIn("oxium-android:deep_link:myapp://checkout?cart=gw2-SHOE-42", buyer_driver.events)
         self.assertIn("oxium-android:tap:terms_v2_consent", buyer_driver.events)
         self.assertIn("oxium-android:tap:checkout_pay_btn", buyer_driver.events)
-        self.assertEqual(buyer_icm.teardown(), [])
+        self.assertEqual(buyer.teardown(), [])
         self.assertIn("oxium-android:deep_link:myapp://logout", buyer_driver.events)
 
     def test_capability_discovery_prunes_web_only_backoffice_on_mobile(self) -> None:

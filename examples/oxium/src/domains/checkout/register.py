@@ -27,15 +27,15 @@ def order_confirmed_oracle(ev: TransitionEvidence[DomainOutcome[OrderReceipt, st
 
 def register_checkout_domain(registry: IcmRegistry[OxiumDriverHandle]) -> None:
     def execute_checkout(
-        ctx: BindingContext[OxiumDriverHandle], inp: SubmitOrderIn
+        runtime: BindingContext[OxiumDriverHandle], inp: SubmitOrderIn
     ) -> DomainOutcome[OrderReceipt, str]:
         if inp.simulate_error == "CARD_EXPIRED":
-            ctx.driver.net.stub(
+            runtime.driver.net.stub(
                 "POST", "/v2/orders", 422, {"code": "CARD_EXPIRED", "message": "Expired card"}
             )
-            ctx.driver.app.id("checkout_pay_btn").tap()
+            runtime.driver.app.id("checkout_pay_btn").tap()
             return rejected_outcome("CARD_EXPIRED", "Expired card")
-        order_id = OxiumCheckoutFacet.submit(ctx.driver.app)
+        order_id = OxiumCheckoutFacet.submit(runtime.driver.app)
         return ok_outcome(OrderReceipt(order_id=order_id))
 
     for platform in ("android", "ios"):

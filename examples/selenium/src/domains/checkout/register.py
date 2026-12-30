@@ -29,9 +29,9 @@ def register_checkout_domain(registry: IcmRegistry[SeleniumDriverLike]) -> None:
             intent=SubmitOrder,
             transport="ui",
             traits=TraitPredicate(platform="web"),
-            execute_fn=lambda ctx, inp: (
+            execute_fn=lambda runtime, inp: (
                 (lambda ok, val: ok_outcome(val) if ok else rejected_outcome(val))(
-                    *CheckoutFacet.submit_payment(ctx.driver, inp.card_token)
+                    *CheckoutFacet.submit_payment(runtime.driver, inp.card_token)
                 )
             ),
         )

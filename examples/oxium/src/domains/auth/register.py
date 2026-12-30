@@ -24,9 +24,9 @@ Authenticate = IntentContract[AuthenticateIn, AuthenticateOut](
 
 
 def register_auth_domain(registry: IcmRegistry[OxiumDriverHandle]) -> None:
-    def seed_session(ctx: object, inp: AuthenticateIn) -> AuthenticateOut:
-        driver: OxiumDriverHandle = ctx.driver  # type: ignore[attr-defined]
-        shard: str = ctx.shard_namespace  # type: ignore[attr-defined]
+    def seed_session(runtime: object, inp: AuthenticateIn) -> AuthenticateOut:
+        driver: OxiumDriverHandle = runtime.driver  # type: ignore[attr-defined]
+        shard: str = runtime.shard_namespace  # type: ignore[attr-defined]
         driver.net.stub("GET", "/v1/me", 200, {"user": inp.email, "shard": shard})
         return AuthenticateOut(token=f"seeded-{shard}")
 
@@ -37,7 +37,7 @@ def register_auth_domain(registry: IcmRegistry[OxiumDriverHandle]) -> None:
             transport="seed",
             traits=TraitPredicate(),
             execute_fn=seed_session,
-            sync_barrier_fn=lambda ctx, _out: ctx.driver.app.open_deep_link("myapp://home"),
-            compensate_fn=lambda ctx, _out: ctx.driver.app.open_deep_link("myapp://logout"),
+            sync_barrier_fn=lambda runtime, _out: runtime.driver.app.open_deep_link("myapp://home"),
+            compensate_fn=lambda runtime, _out: runtime.driver.app.open_deep_link("myapp://logout"),
         )
     )

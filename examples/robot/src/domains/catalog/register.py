@@ -26,8 +26,8 @@ def register_catalog_domain(registry: IcmRegistry[dict[str, Any]]) -> None:
             intent=AddToCart,
             transport="api",
             traits=TraitPredicate(),
-            execute_fn=lambda ctx, inp: CartOut(cart_id=f"{ctx.shard_namespace}-{inp['sku']}"),
-            sync_barrier_fn=lambda ctx, out: ctx.driver.setdefault("events", []).append(
+            execute_fn=lambda runtime, inp: CartOut(cart_id=f"{runtime.shard_namespace}-{inp['sku']}"),
+            sync_barrier_fn=lambda runtime, out: runtime.driver.setdefault("events", []).append(
                 f"sync:{out.cart_id}"
             ),
         )

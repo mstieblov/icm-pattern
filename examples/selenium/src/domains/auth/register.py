@@ -31,9 +31,9 @@ def register_auth_domain(
             transport="api",
             traits=TraitPredicate(),
             execute_fn=lambda _ctx, inp: api_login_fn(inp.email),
-            sync_barrier_fn=lambda ctx, token: (
-                ctx.driver.get(base_url),
-                ctx.driver.add_cookie({"name": "session", "value": token}),
+            sync_barrier_fn=lambda runtime, token: (
+                runtime.driver.get(base_url),
+                runtime.driver.add_cookie({"name": "session", "value": token}),
             ),
         )
     )

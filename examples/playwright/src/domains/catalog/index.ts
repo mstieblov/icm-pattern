@@ -9,21 +9,21 @@ export function registerCatalogDomain(registry: IcmRegistry<PlaywrightDriverHand
     intent: AddToCart,
     transport: 'api',
     traits: {},
-    async execute(ctx, input) {
-      const resp = await ctx.driver.request.post('/api/cart/items', {
-        data: { ...input, idempotencyKey: `${ctx.shardNamespace}:${input.sku}` },
+    async execute({ driver: { request }, shardNamespace }, input) {
+      const resp = await request.post('/api/cart/items', {
+        data: { ...input, idempotencyKey: `${shardNamespace}:${input.sku}` },
       });
       if (!resp.ok()) {
         throw new Error(`API AddToCart failed: HTTP ${resp.status()}`);
       }
       return (await resp.json()) as { cartId: string; totalItems: number };
     },
-    async syncBarrier(ctx) {
+    async syncBarrier({ driver: { page } }) {
       // Force client SPA store hydration so the next UI TARGET step never reads stale cart state
-      await ctx.driver.page.goto('/checkout');
+      await page.goto('/checkout');
     },
-    async compensate(ctx, output) {
-      await ctx.driver.request.delete(`/api/cart/${output.cartId}`);
+    async compensate({ driver: { request } }, output) {
+      await request.delete(`/api/cart/${output.cartId}`);
     },
   });
 
@@ -32,9 +32,9 @@ export function registerCatalogDomain(registry: IcmRegistry<PlaywrightDriverHand
     intent: SearchProduct,
     transport: 'ui',
     traits: { platform: 'web' },
-    async execute(ctx, input) {
-      await ctx.driver.page.goto('/');
-      const { firstSku } = await CatalogSearchFacet.bind(ctx.driver.page).search(input.query);
+    async execute({ driver: { page } }, input) {
+      await page.goto('/');
+      const { firstSku } = await CatalogSearchFacet.bind(page).search(input.query);
       return { matchCount: firstSku ? 1 : 0, firstSku };
     },
   });
@@ -44,10 +44,10 @@ export function registerCatalogDomain(registry: IcmRegistry<PlaywrightDriverHand
     intent: AddToCart,
     transport: 'ui',
     traits: { platform: 'web' },
-    async execute(ctx, input) {
-      await ctx.driver.page.goto(`/products/${input.sku}`);
-      const totalItems = await CatalogSearchFacet.bind(ctx.driver.page).addCurrentToCart();
-      return { cartId: `${ctx.shardNamespace}:ui-cart`, totalItems };
+    async execute({ driver: { page }, shardNamespace }, input) {
+      await page.goto(`/products/${input.sku}`);
+      const totalItems = await CatalogSearchFacet.bind(page).addCurrentToCart();
+      return { cartId: `${shardNamespace}:ui-cart`, totalItems };
     },
   });
 }

@@ -93,11 +93,11 @@ async function runWithCausalEnvelope<T>(
 
 export const test = base.extend<{
   icmTraits: RuntimeTraits;
-  icm: PlaywrightIcmClient;
+  flow: PlaywrightIcmClient;
 }>({
   icmTraits: [{ platform: 'web', viewport: 'desktop' }, { option: true }],
 
-  icm: async ({ page, request, baseURL, icmTraits }, use, testInfo) => {
+  flow: async ({ page, request, baseURL, icmTraits }, use, testInfo) => {
     await registerAmbientGuards(page);
 
     const driver: PlaywrightDriverHandle = {

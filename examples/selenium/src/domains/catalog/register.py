@@ -32,6 +32,6 @@ def register_catalog_domain(
             transport="api",
             traits=TraitPredicate(),
             execute_fn=lambda _ctx, inp: api_cart_fn(inp.sku),
-            sync_barrier_fn=lambda ctx, _cart_id: ctx.driver.get(f"{base_url}/checkout"),
+            sync_barrier_fn=lambda runtime, _cart_id: runtime.driver.get(f"{base_url}/checkout"),
         )
     )
