@@ -74,10 +74,37 @@ registry.registerInterceptor({
   intent: SubmitOrder,
   transport: 'ui',
   traits: { flags: ['terms_v2'] },
+  order: 10, // canonical order: dominance -> order -> id
   checkpoints: {
+    // Additive side effect only — input/output stay immutable (ADR-0008)
     'payment-compliance': async (ctx) => {
       await ctx.driver.page.getByTestId('terms-v2-consent-checkbox').check();
     },
+  },
+});
+```
+
+For setup bindings that mutate backend state, register **idempotent cleanup before the risky boundary** so partial failures still roll back cleanly in reverse (`LIFO`) order:
+
+```ts
+registry.register({
+  id: 'cart:api-setup',
+  intent: AddToCart,
+  transport: 'api',
+  traits: {},
+  async execute(ctx, input) {
+    const idempotencyKey = `${ctx.shardNamespace}:${input.sku}`;
+    // Registered BEFORE the network call; tolerant of 404 if creation failed mid-way (ADR-0008)
+    ctx.registerCleanup(() => ctx.driver.request.delete(`/api/cart/by-key/${idempotencyKey}`));
+
+    const resp = await ctx.driver.request.post('/api/cart/items', {
+      data: { ...input, idempotencyKey },
+    });
+    if (!resp.ok()) throw new Error(`AddToCart failed: HTTP ${resp.status()}`);
+    return (await resp.json()) as { cartId: string; totalItems: number };
+  },
+  async syncBarrier(ctx) {
+    await ctx.driver.page.goto('/checkout');
   },
 });
 ```
@@ -152,7 +179,24 @@ def test_admin_approves_mobile_order(buyer_icm, admin_icm):
 - **Steady-state CI runs at Tier 1** using locked native locators (`0` LLM tokens).
 - Only when a locator misses does **Tier 2** inspect a compact accessibility / `FlatUiNode` digest.
 - **Anti-masking guardrail:** if a `TARGET` button is missing or disabled, Tier 2 fails immediately instead of routing around the defect.
-- If a locator was simply renamed, **Tier 3** stages a declarative JSON `.icm.patch`—and writes it **only if** the downstream Causal Oracle passes.
+- **Heal-Verify-Lock (causal delta + PR review):** a declarative JSON `.icm.patch` is promoted **only if** the Oracle passes *and* a verifiable causal delta occurred (backend mutation, state transition, or distinct post-action UI state)—and always as a **human-reviewed PR proposal**, never a silent auto-commit.
+
+## State Integrity & Partial Failures
+
+- Unexpected failures mark the `StateLedger` **`TAINTED`** so downstream dependent steps fail fast instead of assuming stale state holds (LIFO cleanup still runs).
+- Expected rejections via `targetExpectRejection()` are valid domain outcomes and **do not** taint the ledger.
+- Every critical user-facing `Intent` used in `SETUP` elsewhere must have at least one dedicated `TARGET` test so fast setup never hides a broken UI flow.
+
+## Graduation Levels (`L1` → `L4`)
+
+You don't need every layer on Day 1 — see [08 — Graduation & Adoption Levels](docs/08-adoption-levels.md):
+
+| Level | Focus |
+| :--- | :--- |
+| **L1 — Core** | `SETUP`/`TARGET` posture, typed rejections, 3-plane Oracles |
+| **L2 — Composition & Safety** | `Intent`/`Facet`/`Binding`, `AmbiguityError`, non-mutating checkpoints, `syncBarrier`, `TAINTED` ledger, pre-boundary `registerCleanup` |
+| **L3 — Gates & Conformance** | `diagnoseMatrix`, [`conformance/`](conformance/) JSON suite, GraphQL classifiers, `scrollPolicy`, Flight Recorder |
+| **L4 — Guarded AI** | Tier-2 drift resolver, dedup cache, patch AST allowlist, causal-delta Heal-Verify-Lock (PR-only) |
 
 ## When *Not* to Use `ICM`
 
@@ -185,8 +229,9 @@ For the full trade-off analysis, complexity math, and edge-case hardening, see [
 ## Repository Guide
 
 - **Research (`research/`):** [01 — Formal Model, Complexity & Soundness Proofs](research/01-formal-model-and-complexity.md)
-- **Docs (`docs/`):** [01 — Where `POM` Hits Its Ceiling](docs/01-why-pom-breaks.md) · [02 — Core `ICM` Architecture](docs/02-icm-core-architecture.md) · [03 — Playwright Integration](docs/03-playwright-integration.md) · [04 — Building Different Types of Tests](docs/04-testing-types-guide.md) · [05 — UI-Only vs. Multi-Transport](docs/05-ui-only-vs-multi-transport.md) · [06 — Mobile: Oxium & Appium](docs/06-mobile-oxium-and-appium.md) · [07 — Cross-Framework Matrix](docs/07-cross-framework-matrix.md)
-- **ADRs (`docs/adr/`):** [0001 Trait Specificity](docs/adr/0001-trait-specificity-over-inheritance.md) · [0002 Tiered JIT & Guardrails](docs/adr/0002-tiered-jit-and-anti-masking-guardrails.md) · [0003 Causal Oracles](docs/adr/0003-causal-envelopes-and-multi-signal-oracles.md) · [0004 Sync & Virtualization](docs/adr/0004-architectural-hardening-composition-sync-and-virtualization.md) · [0005 Outcomes & Saga Rollback](docs/adr/0005-outcomes-state-ledger-and-saga-compensation.md) · [0006 Patch AST Security](docs/adr/0006-patch-ast-security-and-heal-verify-lock.md) · [0007 Protocol Classifiers & Doctor](docs/adr/0007-protocol-classifiers-checkpoints-and-matrix-doctor.md)
+- **Docs (`docs/`):** [01 — Where `POM` Hits Its Ceiling](docs/01-why-pom-breaks.md) · [02 — Core `ICM` Architecture](docs/02-icm-core-architecture.md) · [03 — Playwright Integration](docs/03-playwright-integration.md) · [04 — Building Different Types of Tests](docs/04-testing-types-guide.md) · [05 — UI-Only vs. Multi-Transport](docs/05-ui-only-vs-multi-transport.md) · [06 — Mobile: Oxium & Appium](docs/06-mobile-oxium-and-appium.md) · [07 — Cross-Framework Matrix](docs/07-cross-framework-matrix.md) · [08 — Adoption Levels (`L1`–`L4`)](docs/08-adoption-levels.md)
+- **Conformance (`conformance/`):** [`icm-conformance.v1.json`](conformance/icm-conformance.v1.json) — language-agnostic test fixtures ([README](conformance/README.md))
+- **ADRs (`docs/adr/`):** [0001 Trait Specificity](docs/adr/0001-trait-specificity-over-inheritance.md) · [0002 Tiered JIT & Guardrails](docs/adr/0002-tiered-jit-and-anti-masking-guardrails.md) · [0003 Causal Oracles](docs/adr/0003-causal-envelopes-and-multi-signal-oracles.md) · [0004 Sync & Virtualization](docs/adr/0004-architectural-hardening-composition-sync-and-virtualization.md) · [0005 Outcomes & Saga Rollback](docs/adr/0005-outcomes-state-ledger-and-saga-compensation.md) · [0006 Patch AST Security](docs/adr/0006-patch-ast-security-and-heal-verify-lock.md) · [0007 Protocol Classifiers & Doctor](docs/adr/0007-protocol-classifiers-checkpoints-and-matrix-doctor.md) · [0008 Hardening Invariants](docs/adr/0008-conformance-and-hardening-invariants.md)
 - **Examples (`examples/`):** [`playwright/`](examples/playwright/README.md) · [`pytest/`](examples/pytest/README.md) · [`oxium/`](examples/oxium/README.md) · [`selenium/`](examples/selenium/README.md) · [`robot/`](examples/robot/README.md)
 
 ## License
