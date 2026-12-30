@@ -59,10 +59,10 @@ registry.register({
   intent: SubmitOrder,
   transport: 'ui',
   traits: { platform: 'web' },
-  async execute(ctx, input) {
-    await ctx.driver.page.goto('/checkout');
-    await ctx.checkpoint('payment-compliance');
-    const result = await CheckoutPaymentFacet.bind(ctx.driver.page).submitPayment(input.cardToken);
+  async execute({ driver: { page }, checkpoint }, input) {
+    await page.goto('/checkout');
+    await checkpoint('payment-compliance');
+    const result = await CheckoutPaymentFacet.bind(page).submitPayment(input.cardToken);
     return result.kind === 'rejected'
       ? rejectedOutcome(result.code, result.message)
       : okOutcome(result);
@@ -77,8 +77,8 @@ registry.registerInterceptor({
   order: 10, // canonical order: dominance -> order -> id
   checkpoints: {
     // Additive side effect only — input/output stay immutable (ADR-0008)
-    'payment-compliance': async (ctx) => {
-      await ctx.driver.page.getByTestId('terms-v2-consent-checkbox').check();
+    'payment-compliance': async ({ driver: { page } }) => {
+      await page.getByTestId('terms-v2-consent-checkbox').check();
     },
   },
 });
@@ -92,19 +92,19 @@ registry.register({
   intent: AddToCart,
   transport: 'api',
   traits: {},
-  async execute(ctx, input) {
-    const idempotencyKey = `${ctx.shardNamespace}:${input.sku}`;
+  async execute({ driver: { request }, shardNamespace, registerCleanup }, input) {
+    const idempotencyKey = `${shardNamespace}:${input.sku}`;
     // Registered BEFORE the network call; tolerant of 404 if creation failed mid-way (ADR-0008)
-    ctx.registerCleanup(() => ctx.driver.request.delete(`/api/cart/by-key/${idempotencyKey}`));
+    registerCleanup(() => request.delete(`/api/cart/by-key/${idempotencyKey}`));
 
-    const resp = await ctx.driver.request.post('/api/cart/items', {
+    const resp = await request.post('/api/cart/items', {
       data: { ...input, idempotencyKey },
     });
     if (!resp.ok()) throw new Error(`AddToCart failed: HTTP ${resp.status()}`);
     return (await resp.json()) as { cartId: string; totalItems: number };
   },
-  async syncBarrier(ctx) {
-    await ctx.driver.page.goto('/checkout');
+  async syncBarrier({ driver: { page } }) {
+    await page.goto('/checkout');
   },
 });
 ```
@@ -114,45 +114,45 @@ registry.register({
 ### Focused E2E Checkout (Playwright / TypeScript)
 
 ```ts
-test('customer can complete checkout with a valid card', async ({ icm }) => {
-  await icm.setup(Authenticate, { email: 'qa@example.com', password });
-  const cart = await icm.setup(AddToCart, { sku: 'SHOE-42', qty: 1 });
+test('customer can complete checkout with a valid card', async ({ flow }) => {
+  await flow.setup(Authenticate, { email: 'qa@example.com', password });
+  const cart = await flow.setup(AddToCart, { sku: 'SHOE-42', qty: 1 });
 
-  const order = await icm.target(SubmitOrder, {
+  const order = await flow.target(SubmitOrder, {
     cartId: cart.cartId,
     cardToken: 'tok_visa_valid',
   });
 
-  await icm.verify(OrderConfirmedOracle, order);
+  await flow.verify(OrderConfirmedOracle, order);
 });
 ```
 
 ### Typed Negative / Rejection Flow (No `try/catch`)
 
 ```ts
-test('shows a structured rejection when card is expired', async ({ icm }) => {
-  await icm.setup(Authenticate, { email: 'qa@example.com', password });
-  const cart = await icm.setup(AddToCart, { sku: 'SHOE-42', qty: 1 });
+test('shows a structured rejection when card is expired', async ({ flow }) => {
+  await flow.setup(Authenticate, { email: 'qa@example.com', password });
+  const cart = await flow.setup(AddToCart, { sku: 'SHOE-42', qty: 1 });
 
-  const rejection = await icm.targetExpectRejection(SubmitOrder, {
+  const rejection = await flow.targetExpectRejection(SubmitOrder, {
     cartId: cart.cartId,
     cardToken: 'tok_visa_expired',
   });
 
-  await icm.verify(createOrderRejectedOracle('CARD_EXPIRED'), rejection);
+  await flow.verify(createOrderRejectedOracle('CARD_EXPIRED'), rejection);
 });
 ```
 
 ### Multi-Step UI Flow (Catalog Search → Add to Cart)
 
 ```ts
-test('customer can search and add a product to cart via UI', async ({ icm }) => {
-  await icm.setup(Authenticate, { email: 'qa@example.com', password });
+test('customer can search and add a product to cart via UI', async ({ flow }) => {
+  await flow.setup(Authenticate, { email: 'qa@example.com', password });
 
-  const found = await icm.target(SearchProduct, { query: 'running shoes' });
+  const found = await flow.target(SearchProduct, { query: 'running shoes' });
   expect(found.output.matchCount).toBeGreaterThan(0);
 
-  const added = await icm.target(AddToCart, { sku: found.output.firstSku, qty: 1 });
+  const added = await flow.target(AddToCart, { sku: found.output.firstSku, qty: 1 });
   expect(added.output.totalItems).toBe(1);
   expect(added.consoleFaults).toEqual([]);
 });
@@ -161,17 +161,17 @@ test('customer can search and add a product to cart via UI', async ({ icm }) => 
 ### Omnichannel Mobile + Web (`pytest` + Oxium + Playwright)
 
 ```python
-def test_admin_approves_mobile_order(buyer_icm, admin_icm):
-    buyer_icm.setup(Authenticate, AuthIn(email="buyer@example.com", password="secret"))
-    cart = buyer_icm.setup(AddToCart, AddToCartIn(sku="SHOE-42", qty=1))
-    order = buyer_icm.target(SubmitOrder, SubmitOrderIn(cart_id=cart.cart_id, card_token="tok_valid"))
-    buyer_icm.verify(order_confirmed_oracle, order)
+def test_admin_approves_mobile_order(buyer, admin):
+    buyer.setup(Authenticate, AuthIn(email="buyer@example.com", password="secret"))
+    cart = buyer.setup(AddToCart, AddToCartIn(sku="SHOE-42", qty=1))
+    order = buyer.target(SubmitOrder, SubmitOrderIn(cart_id=cart.cart_id, card_token="tok_valid"))
+    buyer.verify(order_confirmed_oracle, order)
 
-    approval = admin_icm.target(
+    approval = admin.target(
         ApproveFlaggedOrder,
         ApproveFlaggedOrderIn(order_id=order.output.value.order_id),
     )
-    admin_icm.verify(order_approved_oracle, approval)
+    admin.verify(order_approved_oracle, approval)
 ```
 
 ## How AI Fits Without Hiding Bugs
