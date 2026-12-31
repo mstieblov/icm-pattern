@@ -209,7 +209,7 @@ Use the simplest pattern that fits your project:
 
 - **Intents over Screens (`I`):** Actions are modeled as typed state transitions (`In -> Out`, with optional `ok | rejected` outcomes and active precondition checks) rather than page classes.
 - **Context-Resolved Adapters (`C`):** Implementation bindings match active runtime context (`platform`, `viewport`, `tier`, `flags`, `locale`, `brand`) by specificity—and stay empty (`{}`) on single-product suites.
-- **Setup vs. Target Posture (`R`):** `setup()` can use fast API/seed paths with a client `syncBarrier` and automatic reverse-order (`LIFO`) cleanup. `target()` runs through the real UI at native driver speed (`0` LLM tokens in CI). If a locator drifts, Tier-2 resolution uses compact accessibility/`FlatUiNode` snapshots, refuses to bypass missing or disabled controls, and saves a declarative JSON `.icm.patch` only after the Oracle passes.
+- **Setup vs. Target Posture (`R`):** `setup()` can use fast API/seed paths with a client `syncBarrier` and automatic reverse-order (`LIFO`) cleanup. `target()` runs through the real UI at native driver speed (`0` LLM tokens in CI). If a locator drifts, Tier-2 resolution uses compact accessibility/`FlatUiNode` snapshots, refuses to bypass missing or disabled controls, and proposes a declarative JSON `.icm.patch` for PR review only after a causal-delta Oracle passes.
 - **3-Plane Oracles (`O`):** Postconditions verify rendered UI, causal REST/GraphQL mutations (including `HTTP 200` GraphQL errors), and console faults together—even in black-box UI-only mode.
 
 For the full trade-off analysis, complexity math, and edge-case hardening, see [`research/`](research/) and [`docs/adr/`](docs/adr/).
