@@ -1,7 +1,7 @@
 import { expect } from '@playwright/test';
 import { Authenticate } from '../src/domains/auth/auth.intents.ts';
 import { AddToCart, SearchProduct } from '../src/domains/catalog/catalog.intents.ts';
-import { test } from '../src/runtime/icm.fixture.ts';
+import { test } from '../src/runtime/flow.fixture.ts';
 
 test.describe('Catalog', () => {
   test('customer can search and add a product to cart via UI', async ({ flow }) => {

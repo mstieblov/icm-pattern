@@ -46,7 +46,7 @@ $$\text{CacheKey} = (\text{facetName},\ \text{slotName},\ \text{XXH3}(\text{stru
 A Tier-2 recovery is treated as an **uncommitted transaction**:
 1. **Heal & Uniqueness Gate:** Candidate `LocatorDescriptor` must match **cardinality `=== 1`** in the current viewport/tree and satisfy `slot.contract` (`mustBeEnabled`, `role`).
 2. **Stage Tentative Patch:** The patch is held in memory inside the active test transaction—*not* written to disk yet.
-3. **Verify via Causal Oracle:** Execution continues through `icm.verify(DomainOracle, evidence)`.
+3. **Verify via Causal Oracle:** Execution continues through `flow.verify(DomainOracle, evidence)`.
 4. **Lock or Rollback:**
    * If `DomainOracle` **passes**, the tentative patch is promoted and written to `.icm.patch`.
    * If `DomainOracle` **fails**, the tentative patch is **rolled back and discarded**, preventing false healing from polluting git diffs.

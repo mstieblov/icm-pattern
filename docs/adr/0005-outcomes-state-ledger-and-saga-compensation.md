@@ -24,8 +24,8 @@ type DomainOutcome<TOk, TRej = string> =
   | { readonly status: 'rejected'; readonly code: TRej; readonly message?: string };
 ```
 
-* `icm.target(SubmitOrder, input)` expects `status === 'ok'` and advances `StateLedger` postconditions.
-* `icm.targetExpectRejection(SubmitOrder, input)` expects `status === 'rejected'`, seals the **Causal Envelope** normally (capturing expected `402/422` or GraphQL domain rejection payloads), does **not** advance happy-path postconditions, and hands the typed rejection evidence to a **Rejection Oracle**.
+* `flow.target(SubmitOrder, input)` expects `status === 'ok'` and advances `StateLedger` postconditions.
+* `flow.targetExpectRejection(SubmitOrder, input)` expects `status === 'rejected'`, seals the **Causal Envelope** normally (capturing expected `402/422` or GraphQL domain rejection payloads), does **not** advance happy-path postconditions, and hands the typed rejection evidence to a **Rejection Oracle**.
 
 ### 2. Active Runtime `StateLedger`
 Each test runtime maintains a mutable `Set<string>` of established domain state tags:

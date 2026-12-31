@@ -41,8 +41,8 @@ Concrete implementations registered against a **Trait Coordinate Predicate** (`{
 
 ### `R` — Tiered JIT Runtime (`runtime/`)
 Executes bindings according to the step's **Execution Posture**:
-* **`icm.setup(Intent, input)` — Elastic Posture:** Prefers fastest registered transport (`seed > api > ui`). Permits elastic agentic recovery if UI fallback encounters drift.
-* **`icm.target(Intent, input)` — Strict Posture:** Locks transport (typically `ui`), opens a **Causal Envelope** recording network/console/trace activity, and enforces **Anti-Bug-Masking Guardrails** (forbidding alternate routes or bypassing missing/disabled controls).
+* **`flow.setup(Intent, input)` — Elastic Posture:** Prefers fastest registered transport (`seed > api > ui`). Permits elastic agentic recovery if UI fallback encounters drift.
+* **`flow.target(Intent, input)` — Strict Posture:** Locks transport (typically `ui`), opens a **Causal Envelope** recording network/console/trace activity, and enforces **Anti-Bug-Masking Guardrails** (forbidding alternate routes or bypassing missing/disabled controls).
 
 ### `O` — Causal Domain Oracles (`oracles/`)
 Standalone, reusable verifiers that assert postconditions across three synchronized planes:

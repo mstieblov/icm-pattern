@@ -5,7 +5,7 @@ import {
   createOrderRejectedOracle,
   OrderConfirmedOracle,
 } from '../src/domains/checkout/checkout.oracle.ts';
-import { test } from '../src/runtime/icm.fixture.ts';
+import { test } from '../src/runtime/flow.fixture.ts';
 
 test.describe('Checkout', () => {
   test('completes checkout with valid payment card', async ({ flow }) => {

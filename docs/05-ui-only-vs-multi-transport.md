@@ -27,18 +27,18 @@ A crucial systems insight: **observing protocol causality does not require calli
 
 When a black-box UI test runs in **Playwright** (`page.on('response')`), **Selenium 4 WebDriver BiDi** (`network.responseCompleted`), or **Oxium** (embedded `NetMock` HTTPS/WS proxy):
 1. Every action remains 100% UI-driven (real clicks/taps on real rendered controls).
-2. The `ICM` Causal Envelope passively records the application's *own* outbound XHR/fetch/gRPC-Web/REST traffic and console/runtime exceptions during `icm.target(...)`.
+2. The `ICM` Causal Envelope passively records the application's *own* outbound XHR/fetch/gRPC-Web/REST traffic and console/runtime exceptions during `flow.target(...)`.
 3. `OrderConfirmedOracle` verifies both the rendered receipt **and** that the UI click genuinely produced `POST /orders -> 201` with zero JS exceptions—even in restricted enterprise environments where QA has zero direct API tokens.
 
 ---
 
 ## 3. Why `SETUP` vs. `TARGET` Still Matters When Both Use `transport: 'ui'`
 
-Even when every registered binding uses `transport: 'ui'`, distinguishing `icm.setup(...)` from `icm.target(...)` changes runtime semantics in two critical ways:
+Even when every registered binding uses `transport: 'ui'`, distinguishing `flow.setup(...)` from `flow.target(...)` changes runtime semantics in two critical ways:
 
 1. **Asymmetric Agentic Elasticity:**
-   * If a cosmetic refactor renames a login button or navigation link during `icm.setup(AuthenticateCustomer)` (when the test is actually verifying `SubmitOrder`), **Tier-2 Agentic Resolution** is permitted broader recovery elasticity so 400 downstream checkout tests do not halt over an upstream header tweak—while emitting a single `.icm.patch` for the login facet.
-   * Once execution enters `icm.target(SubmitOrder)`, **strict `ADR-0002` Anti-Masking Guardrails** lock down: no route workarounds, no bypassing disabled states, and mandatory causal mutation verification.
+   * If a cosmetic refactor renames a login button or navigation link during `flow.setup(AuthenticateCustomer)` (when the test is actually verifying `SubmitOrder`), **Tier-2 Agentic Resolution** is permitted broader recovery elasticity so 400 downstream checkout tests do not halt over an upstream header tweak—while emitting a single `.icm.patch` for the login facet.
+   * Once execution enters `flow.target(SubmitOrder)`, **strict `ADR-0002` Anti-Masking Guardrails** lock down: no route workarounds, no bypassing disabled states, and mandatory causal mutation verification.
 2. **Zero-Refactor Progressive Acceleration:**
    * Teams can migrate or author a suite 100% in UI-only mode on Day 1.
    * On Day 30, adding a single 15-line `transport: 'api'` binding for `AuthenticateCustomer` or `PopulateCart` instantly accelerates 1,000 existing tests across every brand **with zero edits to any test file**.

@@ -13,7 +13,7 @@ In `POM`, assertions either inspect raw DOM text inside test scripts or hide ins
 
 ## Decision
 
-Every `icm.target(Intent, input)` execution automatically wraps the binding inside a **Causal Envelope** and outputs a structured `TransitionEvidence<TOutput>` record consumed by standalone **Domain Oracles**.
+Every `flow.target(Intent, input)` execution automatically wraps the binding inside a **Causal Envelope** and outputs a structured `TransitionEvidence<TOutput>` record consumed by standalone **Domain Oracles**.
 
 ### The Causal Envelope
 

@@ -29,7 +29,7 @@ examples/playwright/
     └── runtime/
         ├── registry.ts                # Thin composition root calling register*Domain()
         ├── global-setup.ts            # Runs diagnoseMatrix() BEFORE any browser launches
-        ├── icm.fixture.ts             # Preserves evidence identity for Heal-Verify-Lock + forensics
+        ├── flow.fixture.ts             # Preserves evidence identity for Heal-Verify-Lock + forensics
         └── icm-mcp.server.ts          # Optional MCP tool manifest exporter (not used in CI)
 ```
 
@@ -38,6 +38,6 @@ examples/playwright/
 * **Zero merge-conflict hubs:** Each domain exports one `register*Domain(registry)` function.
 * **Boot-time Matrix Doctor (`global-setup.ts`):** Catches missing or dead UI bindings across all `playwright.config.ts` projects before launching browsers.
 * **Cross-cutting checkpoint interceptor (`checkout/index.ts`):** Injects `terms-v2-consent-checkbox` at `ctx.checkpoint('payment-compliance')` when the `terms_v2` flag is active—without duplicating `checkout:ui-web`.
-* **Heal-Verify-Lock identity preserved (`icm.fixture.ts`):** Uses `session.attachEvidenceSignals(...)` instead of `{ ...result }`, so tentative `.icm.patch` promotions stay linked to the verified Oracle.
+* **Heal-Verify-Lock identity preserved (`flow.fixture.ts`):** Uses `session.attachEvidenceSignals(...)` instead of `{ ...result }`, so tentative `.icm.patch` promotions stay linked to the verified Oracle.
 * **Cross-worker Tier-2 note:** `HealVerifyLockCoordinator` deduplicates within one Node worker process; across multi-process Playwright workers (`--workers=16`), back the coordinator key with a shared lockfile/SQLite/Redis cache.
 * **Optional MCP:** Run `node examples/playwright/src/runtime/icm-mcp.server.ts` to print the projected MCP tool catalog (JSON Schema) for AI coding agents. CI never needs MCP.

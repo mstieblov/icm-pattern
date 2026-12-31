@@ -10,7 +10,7 @@
 1. **The Full-Override Duplication Trap (ADR-0001 Gap):**
    If `Brand B` defines a 4-step checkout binding `{ brand: 'brand-b' }` and Germany (`locale: 'de-DE'`) requires *one* extra SEPA mandate checkbox across *all* brands, full binding replacement forces `{ brand: 'brand-b', locale: 'de-DE' }` and `{ brand: 'brand-c', locale: 'de-DE' }` to duplicate each brand's entire checkout flow.
 2. **The Split-Brain Setup Hazard (`Research 01`, Section 5):**
-   Executing `icm.setup(PopulateCart)` over `api` mutates backend state ($\mathcal{S}_{\text{server}}$) while leaving an already-mounted SPA store or mobile app memory cache ($\mathcal{S}_{\text{client}}$) stale—causing downstream `icm.target()` UI steps to fail spuriously.
+   Executing `flow.setup(PopulateCart)` over `api` mutates backend state ($\mathcal{S}_{\text{server}}$) while leaving an already-mounted SPA store or mobile app memory cache ($\mathcal{S}_{\text{client}}$) stale—causing downstream `flow.target()` UI steps to fail spuriously.
 3. **Premature Defect Classification on Virtualized Mobile Lists (`Research 03`, Section 1A):**
    In Jetpack Compose `LazyColumn`, `RecyclerView`, SwiftUI `List`, and React Native `FlashList`, off-screen nodes do not exist in Oxium's `FlatUiNode` arena or Appium's XML tree until scrolled into view. Checking frame 0 alone falsely classifies off-screen `TARGET` controls as `PRODUCT_DEFECT_SUSPECTED`.
 4. **Strict Total Order on Axis Weights (`Research 01`, Theorem 1):**

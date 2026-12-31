@@ -15,7 +15,7 @@ Playwright provides low-level primitives—worker/test fixtures, `APIRequestCont
 | **`SETUP` Shortcuts** | `request` (`APIRequestContext`) + `context.addCookies()` | Hydrates auth, carts, and entities in milliseconds without UI navigation |
 | **UI Facets & Slots** | `Locator` + `locator.ariaSnapshot()` | Runs Tier-1 native locators; falls back to YAML ARIA snapshot on drift |
 | **Ambient Interrupts** | `page.addLocatorHandler(locator, fn)` | Auto-clears brand/locale cookie walls, geo-gates, and promo overlays |
-| **Causal Envelope** | `page.on('response')` + `page.on('pageerror')` | Captures mutating API calls and JS faults triggered during `icm.target()` |
+| **Causal Envelope** | `page.on('response')` + `page.on('pageerror')` | Captures mutating API calls and JS faults triggered during `flow.target()` |
 | **Domain Oracles** | Web-first `expect(locator)` + `TransitionEvidence` | Asserts UI state, causal HTTP responses, and clean console telemetry together |
 
 ---
@@ -31,11 +31,11 @@ sequenceDiagram
     participant T2 as Tier-2 ARIA Resolver
     participant Ora as Domain Oracle
 
-    Spec->>ICM: icm.setup(PopulateCart, input)
+    Spec->>ICM: flow.setup(PopulateCart, input)
     ICM->>API: Wins transport=api -> POST /cart + seed storage
     API-->>Spec: Typed CartReceipt (38ms, 0 UI clicks)
 
-    Spec->>ICM: icm.target(SubmitOrder, input)
+    Spec->>ICM: flow.target(SubmitOrder, input)
     ICM->>Page: Register matching Ambient addLocatorHandlers
     ICM->>Page: Open Causal Envelope (response + pageerror listeners)
     ICM->>Page: Execute winning [brand, locale] UI Binding & Facets
@@ -46,7 +46,7 @@ sequenceDiagram
     Page-->>ICM: Seal Causal Envelope -> TransitionEvidence
     ICM-->>Spec: Typed Evidence<OrderReceipt>
 
-    Spec->>ICM: icm.verify(OrderConfirmedOracle, evidence)
+    Spec->>ICM: flow.verify(OrderConfirmedOracle, evidence)
     ICM->>Ora: Assert DOM expects + causal 201 response + 0 pageerrors
 ```
 

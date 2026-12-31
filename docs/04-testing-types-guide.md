@@ -24,10 +24,10 @@ One advantage of separating **Intents**, **Bindings**, **Facets**, and **Oracles
 Use `setup()` for every precondition leading up to the behavior you care about, and `target()` only for the transition under test:
 
 ```ts
-await icm.setup(Authenticate, creds);
-const cart = await icm.setup(AddToCart, { sku: 'SHOE-42', qty: 1 });
-const order = await icm.target(SubmitOrder, { cartId: cart.cartId, cardToken });
-await icm.verify(OrderConfirmedOracle, order);
+await flow.setup(Authenticate, creds);
+const cart = await flow.setup(AddToCart, { sku: 'SHOE-42', qty: 1 });
+const order = await flow.target(SubmitOrder, { cartId: cart.cartId, cardToken });
+await flow.verify(OrderConfirmedOracle, order);
 ```
 
 * Keeps failures pointed straight at the broken feature instead of an unrelated setup screen.
@@ -50,11 +50,11 @@ admin_icm.verify(approval_ok_oracle, approval)
 Use `targetExpectRejection(...)` instead of wrapping `target()` in `try/catch`:
 
 ```ts
-const rej = await icm.targetExpectRejection(SubmitOrder, {
+const rej = await flow.targetExpectRejection(SubmitOrder, {
   cartId: cart.cartId,
   cardToken: 'tok_expired',
 });
-await icm.verify(createOrderRejectedOracle('CARD_EXPIRED'), rej);
+await flow.verify(createOrderRejectedOracle('CARD_EXPIRED'), rej);
 ```
 
 * Keeps the Causal Envelope open so expected `402`/`422` or GraphQL `errors[]` payloads are verified cleanly.
@@ -101,8 +101,8 @@ Because `Facet` slots carry no session state and do not extend a `BasePage`, the
 
 Use `ICM` to land deterministically on the exact state you want to inspect, then run the specialized check:
 
-* **Visual regression:** `icm.setup(Authenticate)` $\rightarrow$ `icm.setup(AddToCart)` $\rightarrow$ navigate to `/checkout` $\rightarrow$ capture screenshot (Ambient guards clear cookie/promo overlays first so diffs stay clean).
-* **Accessibility (a11y):** Run axe / ARIA tree checks after `icm.verify(Oracle)` confirms the UI is actually in its settled post-transition state.
+* **Visual regression:** `flow.setup(Authenticate)` $\rightarrow$ `flow.setup(AddToCart)` $\rightarrow$ navigate to `/checkout` $\rightarrow$ capture screenshot (Ambient guards clear cookie/promo overlays first so diffs stay clean).
+* **Accessibility (a11y):** Run axe / ARIA tree checks after `flow.verify(Oracle)` confirms the UI is actually in its settled post-transition state.
 * **Performance / Latency:** Read `evidence.durationMs` and causal mutation counts directly from `TransitionEvidence` (or Oxium's Perfetto/HAR ring buffer on mobile).
 
 ---

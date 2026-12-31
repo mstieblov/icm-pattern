@@ -72,7 +72,7 @@ def submit_order_android(ctx: OxiumContext, payload: SubmitOrderIn) -> OrderRece
 ```
 
 **Why `ICM` upgrades Oxium's standard `POM` pattern:**
-1. **Hermetic / Hybrid `SETUP` Acceleration:** `icm.setup(PopulateCart)` configures `net.stub(...)` or calls the staging API and triggers `app.open_deep_link("brandb://checkout")` (satisfying the **Split-Brain Synchronization Barrier** from `Research 01`).
+1. **Hermetic / Hybrid `SETUP` Acceleration:** `flow.setup(PopulateCart)` configures `net.stub(...)` or calls the staging API and triggers `app.open_deep_link("brandb://checkout")` (satisfying the **Split-Brain Synchronization Barrier** from `Research 01`).
 2. **Zero-Config Causal Oracles on Mobile:** Because Oxium already routes device HTTPS and `ws:///wss://` traffic through its per-device `hyper + rustls` `NetMock` proxy, `ICM`'s Causal Envelope inspects intercepted `POST /v2/orders` requests directly in-process—bringing Playwright-grade network causality to native iOS and Android without brittle external MITM certificates.
 3. **Token-Minimal Tier-2 Drift Recovery:** When `app.id("checkout_pay_btn")` misses after a mobile UI refactor, Tier 2 reads Oxium's `FlatUiNode` semantic digest (`recommended_selector` + role + enabled bit) in `< 5 ms` (~600 tokens instead of 30,000 XML tokens), blocks healing if the CTA is disabled/absent, or emits a `.icm.patch` diff.
 
@@ -82,5 +82,5 @@ def submit_order_android(ctx: OxiumContext, payload: SubmitOrderIn) -> OrderRece
 
 For teams locked into Appium (`UiAutomator2` / `XCUITest`), `ICM` delivers disproportionate latency and stability ROI:
 
-1. **Eliminating 80% of W3C HTTP Round-Trips via `SETUP` Offloading:** Appium's biggest tax is executing 15–25 sequential W3C HTTP commands just to log in, dismiss onboarding, search a product, and reach checkout. Moving preconditions into `icm.setup(...)` via Python/Node API calls + `driver.execute_script("mobile: deepLink", ...)` eliminates 15–30 seconds of flaky UI driving per test.
+1. **Eliminating 80% of W3C HTTP Round-Trips via `SETUP` Offloading:** Appium's biggest tax is executing 15–25 sequential W3C HTTP commands just to log in, dismiss onboarding, search a product, and reach checkout. Moving preconditions into `flow.setup(...)` via Python/Node API calls + `driver.execute_script("mobile: deepLink", ...)` eliminates 15–30 seconds of flaky UI driving per test.
 2. **XML Semantic Pruning Adapter for Tier 2:** Never feed raw `driver.page_source` XML directly to an LLM. An `ICM` Appium adapter strips layout wrapper containers (`android.widget.FrameLayout` / `XCUIElementTypeOther` with empty labels and `clickable=false`), projecting a ~1.5 KB compact accessibility YAML structurally identical to Playwright's `ariaSnapshot()`.
