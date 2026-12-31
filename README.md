@@ -228,9 +228,10 @@ For the full trade-off analysis, complexity math, and edge-case hardening, see [
 
 ## Repository Guide
 
+- **Normative Spec (`spec/`):** [ICM-SPECIFICATION.md](spec/ICM-SPECIFICATION.md) — single source of truth (Core vs. Extensions, RFC keywords, execution state machine, AI permissions, error taxonomy)
 - **Research (`research/`):** [01 — Formal Model, Complexity & Soundness Proofs](research/01-formal-model-and-complexity.md)
 - **Docs (`docs/`):** [01 — Where `POM` Hits Its Ceiling](docs/01-why-pom-breaks.md) · [02 — Core `ICM` Architecture](docs/02-icm-core-architecture.md) · [03 — Playwright Integration](docs/03-playwright-integration.md) · [04 — Building Different Types of Tests](docs/04-testing-types-guide.md) · [05 — UI-Only vs. Multi-Transport](docs/05-ui-only-vs-multi-transport.md) · [06 — Mobile: Oxium & Appium](docs/06-mobile-oxium-and-appium.md) · [07 — Cross-Framework Matrix](docs/07-cross-framework-matrix.md) · [08 — Adoption Levels (`L1`–`L4`)](docs/08-adoption-levels.md)
-- **Conformance (`conformance/`):** [`icm-conformance.v1.json`](conformance/icm-conformance.v1.json) — language-agnostic test fixtures ([README](conformance/README.md))
+- **Conformance (`conformance/`):** [`icm-conformance.v1.json`](conformance/icm-conformance.v1.json) + executable TS & Python runners ([README](conformance/README.md))
 - **ADRs (`docs/adr/`):** [0001 Trait Specificity](docs/adr/0001-trait-specificity-over-inheritance.md) · [0002 Tiered JIT & Guardrails](docs/adr/0002-tiered-jit-and-anti-masking-guardrails.md) · [0003 Causal Oracles](docs/adr/0003-causal-envelopes-and-multi-signal-oracles.md) · [0004 Sync & Virtualization](docs/adr/0004-architectural-hardening-composition-sync-and-virtualization.md) · [0005 Outcomes & Saga Rollback](docs/adr/0005-outcomes-state-ledger-and-saga-compensation.md) · [0006 Patch AST Security](docs/adr/0006-patch-ast-security-and-heal-verify-lock.md) · [0007 Protocol Classifiers & Doctor](docs/adr/0007-protocol-classifiers-checkpoints-and-matrix-doctor.md) · [0008 Hardening Invariants](docs/adr/0008-conformance-and-hardening-invariants.md)
 - **Examples (`examples/`):** [`playwright/`](examples/playwright/README.md) · [`pytest/`](examples/pytest/README.md) · [`oxium/`](examples/oxium/README.md) · [`selenium/`](examples/selenium/README.md) · [`robot/`](examples/robot/README.md)
 
